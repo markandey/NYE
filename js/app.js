@@ -337,16 +337,18 @@ function bindSettings() {
   els.settings.addEventListener("input", sync);
 
   document.getElementById("btn-settings").addEventListener("click", () => {
-    els.settings.hidden = !els.settings.hidden;
+    if (els.settings.hidden) openSettings();
+    else closeSettings();
   });
   document.getElementById("btn-close-settings").addEventListener("click", () => {
-    els.settings.hidden = true;
+    closeSettings();
   });
   document.getElementById("btn-preview").addEventListener("click", () => {
     previewStarted = performance.now();
     lastMode = "";
-    els.settings.hidden = true;
+    closeSettings();
   });
+  bindRemoteKeys();
   document.getElementById("btn-fullscreen").addEventListener("click", () => {
     toggleFullscreen();
   });
@@ -535,6 +537,155 @@ async function registerWorker() {
   } catch (error) {
     console.warn("Service worker registration failed", error);
   }
+}
+
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
+
+function isSettingsOpen() {
+  return !els.settings.hidden;
+}
+
+function focusableIn(root) {
+  return Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), (el) => {
+    if (el.closest("[hidden]")) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  });
+}
+
+function scrollFocusedIntoView(el) {
+  if (!el || typeof el.scrollIntoView !== "function") return;
+  try {
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+  } catch (error) {
+    el.scrollIntoView(false);
+  }
+}
+
+function openSettings() {
+  els.settings.hidden = false;
+  const close = document.getElementById("btn-close-settings");
+  close.focus();
+  scrollFocusedIntoView(close);
+}
+
+function closeSettings() {
+  if (els.settings.hidden) return;
+  els.settings.hidden = true;
+  const opener = document.getElementById("btn-settings");
+  if (opener) opener.focus();
+}
+
+function moveFocusSpatial(direction) {
+  const root = isSettingsOpen() ? els.settings : document.getElementById("app");
+  const items = focusableIn(root);
+  if (!items.length) return;
+  const active = document.activeElement;
+  const current = items.indexOf(active) >= 0 ? active : items[0];
+  if (items.indexOf(active) < 0) {
+    current.focus();
+    scrollFocusedIntoView(current);
+    return;
+  }
+  const from = current.getBoundingClientRect();
+  const fromX = from.left + from.width / 2;
+  const fromY = from.top + from.height / 2;
+  let best = null;
+  let bestScore = Infinity;
+  items.forEach((el) => {
+    if (el === current) return;
+    const box = el.getBoundingClientRect();
+    const dx = box.left + box.width / 2 - fromX;
+    const dy = box.top + box.height / 2 - fromY;
+    if (direction === "left" && dx >= -4) return;
+    if (direction === "right" && dx <= 4) return;
+    if (direction === "up" && dy >= -4) return;
+    if (direction === "down" && dy <= 4) return;
+    const primary = direction === "left" || direction === "right" ? Math.abs(dx) : Math.abs(dy);
+    const secondary = direction === "left" || direction === "right" ? Math.abs(dy) : Math.abs(dx);
+    const score = primary + secondary * 2;
+    if (score < bestScore) {
+      bestScore = score;
+      best = el;
+    }
+  });
+  if (!best) return;
+  best.focus();
+  scrollFocusedIntoView(best);
+}
+
+function trapSettingsFocus(event) {
+  if (!isSettingsOpen() || event.key !== "Tab") return;
+  const items = focusableIn(els.settings);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+    scrollFocusedIntoView(last);
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+    scrollFocusedIntoView(first);
+  } else if (!els.settings.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+function isBackKey(event) {
+  return (
+    event.key === "Escape" ||
+    event.key === "Esc" ||
+    event.key === "GoBack" ||
+    event.key === "BrowserBack" ||
+    event.keyCode === 4 ||
+    event.keyCode === 461
+  );
+}
+
+function bindRemoteKeys() {
+  document.addEventListener("keydown", (event) => {
+    if (isBackKey(event) && isSettingsOpen()) {
+      event.preventDefault();
+      closeSettings();
+      return;
+    }
+    trapSettingsFocus(event);
+
+    const active = document.activeElement;
+    const tag = active && active.tagName;
+    const type = active && active.type;
+    const arrow = event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowRight";
+    if (arrow) {
+      if (type === "range" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
+      if ((type === "text" || type === "search" || tag === "TEXTAREA") && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
+      if (tag === "SELECT" && (event.key === "ArrowUp" || event.key === "ArrowDown")) return;
+      event.preventDefault();
+      const direction = event.key.replace("Arrow", "").toLowerCase();
+      moveFocusSpatial(direction);
+      return;
+    }
+
+    if (event.key === "Enter" && active && type === "checkbox") {
+      event.preventDefault();
+      active.checked = !active.checked;
+      active.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  });
+
+  document.addEventListener("focusin", (event) => {
+    if (!isSettingsOpen()) return;
+    if (!els.settings.contains(event.target)) {
+      const close = document.getElementById("btn-close-settings");
+      close.focus();
+      return;
+    }
+    scrollFocusedIntoView(event.target);
+  });
 }
 
 function bindInstall() {

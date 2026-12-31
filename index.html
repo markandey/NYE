@@ -13,8 +13,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.4" />
-    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.4" />
+    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.5" />
+    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.5" />
     <script>
       (function () {
         var p = location.pathname;
@@ -65,10 +65,10 @@
     <button type="button" id="btn-exit-fs" class="fs-exit" hidden>Exit full screen</button>
     <p id="fs-hint" class="fs-hint" hidden>On iPhone, use Share → Add to Home Screen for a true full-screen clock.</p>
 
-    <aside id="settings" class="settings" hidden>
-      <div class="settings-card">
+    <aside id="settings" class="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-card" id="settings-card">
         <div class="settings-head">
-          <h2>Settings</h2>
+          <h2 id="settings-title">Settings</h2>
           <button type="button" id="btn-close-settings" class="icon-btn" aria-label="Close settings">Close</button>
         </div>
 
@@ -135,7 +135,7 @@
 
     <div id="update-toast" class="update-toast" hidden role="status">Updated — reloading</div>
 
-    <script src="./js/version.js?v=2026.12.31.4"></script>
-    <script type="module" src="./js/app.js?v=2026.12.31.4"></script>
+    <script src="./js/version.js?v=2026.12.31.5"></script>
+    <script type="module" src="./js/app.js?v=2026.12.31.5"></script>
   </body>
 </html>
