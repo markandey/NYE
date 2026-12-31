@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  DEFAULT_CELEBRATION_MS,
+  celebrationIsGentle,
   finaleDigit,
   getCountdownState,
   getPreviewState,
@@ -78,20 +78,37 @@ test("exactly midnight on January 1 starts the celebration", () => {
   assert.equal(state.remainingMs, 0);
 });
 
-test("January 1 afternoon still celebrates with the default duration", () => {
+test("January 1 afternoon still celebrates", () => {
   const now = new Date(2027, 0, 1, 15, 0, 0);
   const state = getCountdownState(now);
   assert.equal(state.mode, "celebration");
   assert.equal(state.targetYear, 2027);
+  assert.equal(state.gentle, true);
 });
 
-test("January 2 rolls over to counting toward the following year", () => {
-  const now = new Date(2027, 0, 2, 0, 0, 0);
-  const state = getCountdownState(now, { celebrationMs: DEFAULT_CELEBRATION_MS });
+test("January 31 23:59:59 still celebrates the new year", () => {
+  const state = getCountdownState(new Date(2027, 0, 31, 23, 59, 59));
+  assert.equal(state.mode, "celebration");
+  assert.equal(state.targetYear, 2027);
+});
+
+test("February 1 00:00 returns to counting toward the next New Year", () => {
+  const state = getCountdownState(new Date(2027, 1, 1, 0, 0, 0));
   assert.equal(state.mode, "waiting");
   assert.equal(state.targetYear, 2028);
   assert.equal(state.isDecember, false);
   assert.ok(state.remainingMs > 300 * DAY);
+});
+
+test("December 31 before midnight still counts down, then January begins celebration", () => {
+  const eve = getCountdownState(new Date(2026, 11, 31, 23, 59, 59));
+  assert.equal(eve.mode, "finale");
+  assert.equal(eve.targetYear, 2027);
+  const midnight = getCountdownState(new Date(2027, 0, 1, 0, 0, 0));
+  assert.equal(midnight.mode, "celebration");
+  assert.equal(midnight.gentle, false);
+  assert.equal(celebrationIsGentle(new Date(2027, 0, 1, 0, 59, 59)), false);
+  assert.equal(celebrationIsGentle(new Date(2027, 0, 1, 1, 0, 0)), true);
 });
 
 test("June uses the calm waiting mode and still targets next New Year", () => {
@@ -118,21 +135,6 @@ test("year is computed from the current date, including later decades", () => {
   assert.equal(state.targetTime, startOfLocalYear(2041).getTime());
 });
 
-test("a short celebration duration ends and then counts to the next year", () => {
-  const celebrationMs = HOUR;
-  const during = getCountdownState(new Date(2027, 0, 1, 0, 30, 0), { celebrationMs });
-  assert.equal(during.mode, "celebration");
-  const after = getCountdownState(new Date(2027, 0, 1, 1, 0, 0), { celebrationMs });
-  assert.equal(after.mode, "waiting");
-  assert.equal(after.targetYear, 2028);
-});
-
-test("zero celebration duration skips the party and rolls over immediately", () => {
-  const state = getCountdownState(new Date(2027, 0, 1, 0, 0, 0), { celebrationMs: 0 });
-  assert.equal(state.mode, "waiting");
-  assert.equal(state.targetYear, 2028);
-});
-
 test("release version is shared by the page, settings, and service worker", () => {
   const versionSrc = readFileSync(new URL("../js/version.js", import.meta.url), "utf8");
   const match = versionSrc.match(/APP_VERSION\s*=\s*"([^"]+)"/);
@@ -152,7 +154,7 @@ test("release version is shared by the page, settings, and service worker", () =
 });
 
 test("day group is omitted only when fewer than 24 hours remain", async () => {
-  const { groupsFromParts } = await import("../js/themes.js?v=2026.12.31.8");
+  const { groupsFromParts } = await import("../js/themes.js?v=2026.12.31.9");
   const withDays = groupsFromParts({ days: 1, hours: 2, minutes: 3, seconds: 4 }, true);
   assert.deepEqual(withDays.map((g) => g.key), ["days", "hours", "minutes", "seconds"]);
   const lastDay = groupsFromParts({ days: 0, hours: 11, minutes: 5, seconds: 6 }, true);

@@ -186,14 +186,25 @@ h1 {
   transform: translateX(-50%);
 }
 .fs-exit {
-  top: calc(12px + var(--safe-top));
-  right: 12px;
-  border: 1px solid rgba(255,255,255,0.2);
-  background: rgba(12, 11, 18, 0.82);
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(12, 11, 18, 0.35);
   color: var(--fg);
-  border-radius: 999px;
-  padding: 0.55rem 0.9rem;
+  border-radius: 50%;
   font: inherit;
+  font-size: 1.15rem;
+  line-height: 32px;
+  opacity: 0.28;
+}
+.fs-exit:hover,
+.fs-exit:focus {
+  opacity: 1;
+  background: rgba(12, 11, 18, 0.82);
 }
 .fs-hint {
   bottom: calc(16px + var(--safe-bottom));

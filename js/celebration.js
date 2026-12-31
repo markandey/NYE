@@ -11,14 +11,16 @@ export class CelebrationFX {
     this.running = false;
     this.raf = 0;
     this.reduced = false;
+    this.gentle = false;
     this.lastLaunch = 0;
     this.audio = null;
     this.resize = this.resize.bind(this);
     this.frame = this.frame.bind(this);
   }
 
-  start({ reduced = false, audio = null } = {}) {
+  start({ reduced = false, audio = null, gentle = false } = {}) {
     this.reduced = reduced;
+    this.gentle = Boolean(gentle);
     this.audio = audio;
     this.running = true;
     this.particles = [];
@@ -33,6 +35,10 @@ export class CelebrationFX {
       this.launch();
     }
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
+  }
+
+  setGentle(gentle) {
+    this.gentle = Boolean(gentle);
   }
 
   stop() {
@@ -183,13 +189,14 @@ export class CelebrationFX {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
 
-    if (now - this.lastLaunch > (this.reduced ? 1100 : 520)) {
+    const gap = this.reduced ? 1100 : this.gentle ? 2600 : 520;
+    if (now - this.lastLaunch > gap) {
       this.lastLaunch = now;
       if (this.reduced) {
         this.burst(this.w * (0.28 + Math.random() * 0.44), this.h * (0.22 + Math.random() * 0.18), Math.random() * 360, "peony");
       } else {
         this.launch();
-        if (Math.random() > 0.4) this.launch();
+        if (!this.gentle && Math.random() > 0.4) this.launch();
       }
     }
 

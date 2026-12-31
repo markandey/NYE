@@ -1,4 +1,4 @@
-import { normalizeFinaleMs } from "./countdown.js?v=2026.12.31.8";
+import { normalizeFinaleMs } from "./countdown.js?v=2026.12.31.9";
 
 export const STORAGE_KEY = "nye-countdown-settings-v1";
 
@@ -11,7 +11,6 @@ export const DEFAULT_SETTINGS = {
   showSeconds: true,
   title: "New Year Countdown",
   message: "",
-  celebrationMs: 24 * 60 * 60 * 1000,
   finaleMs: 30 * 1000,
   wakeLock: false,
   motion: "system",

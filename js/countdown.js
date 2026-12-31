@@ -1,6 +1,6 @@
 /** Pure New Year countdown logic. Uses the runtime's local time zone. */
 
-export const DEFAULT_CELEBRATION_MS = 24 * 60 * 60 * 1000;
+export const CELEBRATION_FULL_MS = 60 * 60 * 1000;
 export const DEFAULT_FINALE_MS = 30 * 1000;
 export const FINALE_CHOICES_MS = [10 * 1000, 30 * 1000, 60 * 1000];
 export const FINALE_MS = DEFAULT_FINALE_MS;
@@ -17,6 +17,16 @@ export function previewLeadMs(finaleMs = DEFAULT_FINALE_MS) {
 
 export function startOfLocalYear(year) {
   return new Date(year, 0, 1, 0, 0, 0, 0);
+}
+
+export function startOfLocalFebruary(year) {
+  return new Date(year, 1, 1, 0, 0, 0, 0);
+}
+
+export function celebrationIsGentle(nowInput) {
+  const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
+  if (now.getMonth() !== 0) return false;
+  return now.getTime() - startOfLocalYear(now.getFullYear()).getTime() >= CELEBRATION_FULL_MS;
 }
 
 export function splitRemaining(ms) {
@@ -56,31 +66,29 @@ export function finaleDigit(remainingMs) {
 
 /**
  * @param {Date|number} nowInput
- * @param {{ celebrationMs?: number, finaleMs?: number }} [options]
+ * @param {{ finaleMs?: number }} [options]
  */
 export function getCountdownState(nowInput, options = {}) {
-  const celebrationMs = Number.isFinite(options.celebrationMs)
-    ? Math.max(0, options.celebrationMs)
-    : DEFAULT_CELEBRATION_MS;
   const finaleMs = normalizeFinaleMs(options.finaleMs != null ? options.finaleMs : DEFAULT_FINALE_MS);
   const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
   const t = now.getTime();
   const year = now.getFullYear();
-  const yearStart = startOfLocalYear(year).getTime();
   const nextYearStart = startOfLocalYear(year + 1).getTime();
+  const februaryStart = startOfLocalFebruary(year).getTime();
 
-  if (celebrationMs > 0 && t >= yearStart && t < yearStart + celebrationMs) {
+  if (now.getMonth() === 0 && t < februaryStart) {
     return {
       mode: "celebration",
       nowYear: year,
       targetYear: year,
-      targetTime: yearStart,
+      targetTime: startOfLocalYear(year).getTime(),
       remainingMs: 0,
-      celebrationEndsAt: yearStart + celebrationMs,
+      celebrationEndsAt: februaryStart,
       parts: splitRemaining(0),
       isDecember: false,
       isNewYearsEve: false,
       finale: false,
+      gentle: celebrationIsGentle(now),
     };
   }
 
@@ -105,6 +113,7 @@ export function getCountdownState(nowInput, options = {}) {
     isDecember,
     isNewYearsEve,
     finale,
+    gentle: false,
   };
 }
 

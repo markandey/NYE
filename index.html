@@ -15,8 +15,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.8" />
-    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.8" />
+    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.9" />
+    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.9" />
     <script>
       (function () {
         var p = location.pathname;
@@ -36,7 +36,6 @@
           <span id="tz">Local time</span>
           <span class="dot">·</span>
           <span id="now">--:--:--</span>
-          <span class="build-id" id="build-id">v2026.12.31.8</span>
         </p>
       </header>
 
@@ -65,7 +64,7 @@
       </nav>
     </div>
 
-    <button type="button" id="btn-exit-fs" class="fs-exit" hidden>Exit full screen</button>
+    <button type="button" id="btn-exit-fs" class="fs-exit" hidden aria-label="Exit full screen" title="Exit full screen">×</button>
     <p id="fs-hint" class="fs-hint" hidden>On iPhone, use Share → Add to Home Screen for a true full-screen clock.</p>
 
     <aside id="settings" class="settings" hidden role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -124,14 +123,6 @@
           </select>
         </label>
         <label class="stack">
-          <span>Celebration duration</span>
-          <select id="set-celeb">
-            <option value="300000">5 minutes</option>
-            <option value="3600000">1 hour</option>
-            <option value="86400000">All of January 1</option>
-          </select>
-        </label>
-        <label class="stack">
           <span>Motion</span>
           <select id="set-motion">
             <option value="system">Follow system</option>
@@ -146,7 +137,7 @@
 
     <div id="update-toast" class="update-toast" hidden role="status">Updated — reloading</div>
 
-    <script src="./js/version.js?v=2026.12.31.8"></script>
-    <script type="module" src="./js/app.js?v=2026.12.31.8"></script>
+    <script src="./js/version.js?v=2026.12.31.9"></script>
+    <script type="module" src="./js/app.js?v=2026.12.31.9"></script>
   </body>
 </html>

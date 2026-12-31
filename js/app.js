@@ -6,11 +6,11 @@ import {
   getPreviewState,
   normalizeFinaleMs,
   previewLeadMs,
-} from "./countdown.js?v=2026.12.31.8";
-import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.8";
-import { SoundEngine } from "./audio.js?v=2026.12.31.8";
-import { CelebrationFX } from "./celebration.js?v=2026.12.31.8";
-import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.8";
+} from "./countdown.js?v=2026.12.31.9";
+import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.9";
+import { SoundEngine } from "./audio.js?v=2026.12.31.9";
+import { CelebrationFX } from "./celebration.js?v=2026.12.31.9";
+import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.9";
 
 const PREVIEW_CELEB_MS = 12000;
 
@@ -108,7 +108,6 @@ function currentState(nowMs) {
     }
   }
   return getCountdownState(new Date(), {
-    celebrationMs: settings.celebrationMs,
     finaleMs: settings.finaleMs,
   });
 }
@@ -130,12 +129,16 @@ function renderChrome(state, now) {
   els.body.classList.toggle("hide-seconds", !settings.showSeconds);
 
   if (state.mode === "celebration") {
-    els.kicker.textContent = `Happy New Year ${state.targetYear}`;
+    els.kicker.textContent = "";
+    els.kicker.hidden = true;
   } else if (state.mode === "finale") {
+    els.kicker.hidden = false;
     els.kicker.textContent = state.preview ? "Preview finale" : "Midnight in";
   } else if (!state.isDecember) {
+    els.kicker.hidden = false;
     els.kicker.textContent = `Entering ${state.targetYear} in`;
   } else {
+    els.kicker.hidden = false;
     els.kicker.textContent = settings.title && settings.title !== "New Year Countdown"
       ? settings.title
       : `Entering ${state.targetYear} in`;
@@ -215,9 +218,11 @@ function renderStage(state, now) {
     els.celebYear.textContent = String(state.targetYear);
     els.celebMsg.textContent = settings.message || `Welcome ${state.targetYear}`;
     if (lastMode !== "celebration") {
-      fx.start({ reduced: reduced(), audio });
+      fx.start({ reduced: reduced(), audio, gentle: Boolean(state.gentle) });
       audio.celebrate();
       audio.speak(`Happy New Year ${state.targetYear}`);
+    } else {
+      fx.setGentle(Boolean(state.gentle));
     }
   } else if (lastMode === "celebration") {
     fx.stop();
@@ -281,8 +286,6 @@ function showAppVersion() {
   const label = APP_BUILD === APP_VERSION ? APP_VERSION : `${APP_VERSION} (${APP_BUILD})`;
   const el = document.getElementById("app-version");
   if (el) el.textContent = label;
-  const build = document.getElementById("build-id");
-  if (build) build.textContent = "v" + APP_VERSION;
 }
 
 function fillSettingsForm() {
@@ -294,7 +297,6 @@ function fillSettingsForm() {
   document.getElementById("set-seconds").checked = settings.showSeconds;
   document.getElementById("set-title").value = settings.title;
   document.getElementById("set-message").value = settings.message;
-  document.getElementById("set-celeb").value = String(settings.celebrationMs);
   document.getElementById("set-finale").value = String(normalizeFinaleMs(settings.finaleMs));
   document.getElementById("set-wake").checked = settings.wakeLock;
   document.getElementById("set-motion").value = settings.motion;
@@ -325,7 +327,6 @@ function bindSettings() {
     settings.showSeconds = document.getElementById("set-seconds").checked;
     settings.title = document.getElementById("set-title").value.trim() || "New Year Countdown";
     settings.message = document.getElementById("set-message").value.trim();
-    settings.celebrationMs = Number(document.getElementById("set-celeb").value);
     settings.finaleMs = normalizeFinaleMs(document.getElementById("set-finale").value);
     settings.wakeLock = document.getElementById("set-wake").checked;
     settings.motion = document.getElementById("set-motion").value;
