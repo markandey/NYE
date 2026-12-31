@@ -82,6 +82,16 @@ h1 {
 }
 
 .clock { width: 100%; max-width: 1100px; }
+.fallback-clock {
+  margin: 0;
+  color: #ffe7b0;
+  font-family: Oswald, "Segoe UI", sans-serif;
+  font-weight: 600;
+  font-size: 64px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
 .clock-board {
   display: -webkit-box;
   display: -webkit-flex;

@@ -19,9 +19,12 @@ On push to `main`, `.github/workflows/pages.yml` runs the unit tests and deploys
 ## Local use
 
 ```bash
+npm install
 npm test
 npm start
 ```
+
+`npm test` rebuilds `js/app.bundle.js` for older Chromium browsers and checks that the shipped scripts stay within ES2017.
 
 Then open `http://127.0.0.1:4173/NYE/`.
 

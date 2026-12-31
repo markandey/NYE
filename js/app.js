@@ -5,12 +5,13 @@ import {
   getCountdownState,
   getPreviewState,
   normalizeFinaleMs,
+  pad,
   previewLeadMs,
-} from "./countdown.js?v=2026.12.31.9";
-import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.9";
-import { SoundEngine } from "./audio.js?v=2026.12.31.9";
-import { CelebrationFX } from "./celebration.js?v=2026.12.31.9";
-import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.9";
+} from "./countdown.js?v=2026.12.31.10";
+import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.10";
+import { SoundEngine } from "./audio.js?v=2026.12.31.10";
+import { CelebrationFX } from "./celebration.js?v=2026.12.31.10";
+import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.10";
 
 const PREVIEW_CELEB_MS = 12000;
 
@@ -112,9 +113,54 @@ function currentState(nowMs) {
   });
 }
 
+function plainLocalTime(now) {
+  const hours24 = now.getHours();
+  const minutes = pad(now.getMinutes());
+  const seconds = pad(now.getSeconds());
+  if (!settings.hour12) return `${pad(hours24)}:${minutes}:${seconds}`;
+  const suffix = hours24 >= 12 ? "PM" : "AM";
+  const hours12 = hours24 % 12 || 12;
+  return `${hours12}:${minutes}:${seconds} ${suffix}`;
+}
+
+function plainCountdownText(state) {
+  if (!state) return "";
+  if (state.mode === "celebration") return `Happy New Year ${state.targetYear}`;
+  if (state.mode === "finale") return String(finaleDigit(state.remainingMs));
+  const parts = state.parts || {};
+  const bits = [];
+  if (parts.days > 0) bits.push(pad(parts.days, parts.days > 99 ? 3 : 2));
+  bits.push(pad(parts.hours || 0), pad(parts.minutes || 0));
+  if (settings.showSeconds) bits.push(pad(parts.seconds || 0));
+  return bits.join(":");
+}
+
+function showFallbackClock(state) {
+  const fallback = document.getElementById("fallback-clock");
+  if (!fallback) return;
+  if (els.clock) els.clock.hidden = true;
+  fallback.hidden = false;
+  if (state) fallback.textContent = plainCountdownText(state);
+}
+
+function hideFallbackClock() {
+  const fallback = document.getElementById("fallback-clock");
+  if (fallback) fallback.hidden = true;
+}
+
 function renderChrome(state, now) {
-  const zone = detectTimeZone();
-  const clock = formatLocalTime(now, settings.hour12);
+  let zone = "Local time";
+  let clock = plainLocalTime(now);
+  try {
+    zone = detectTimeZone();
+  } catch (error) {
+    console.warn("Time zone lookup failed", error);
+  }
+  try {
+    clock = formatLocalTime(now, settings.hour12);
+  } catch (error) {
+    console.warn("Local time format failed", error);
+  }
   els.message.textContent = settings.message || "";
   els.message.hidden = !settings.message;
   els.tz.textContent = zone;
@@ -191,7 +237,7 @@ async function toggleFullscreen() {
       await request.call(root);
       document.getElementById("btn-fullscreen").textContent = "Exit full screen";
       return;
-    } catch {
+    } catch (error) {
       /* fall through to pseudo fullscreen */
     }
   }
@@ -200,7 +246,7 @@ async function toggleFullscreen() {
     try {
       videoFs.call(document.body);
       return;
-    } catch {
+    } catch (error) {
       /* fall through */
     }
   }
@@ -213,40 +259,58 @@ function renderStage(state, now) {
   els.celebrate.hidden = !celebrating;
   els.finale.hidden = !finale;
   els.clock.hidden = celebrating || finale;
-
-  if (celebrating) {
-    els.celebYear.textContent = String(state.targetYear);
-    els.celebMsg.textContent = settings.message || `Welcome ${state.targetYear}`;
-    if (lastMode !== "celebration") {
-      fx.start({ reduced: reduced(), audio, gentle: Boolean(state.gentle) });
-      audio.celebrate();
-      audio.speak(`Happy New Year ${state.targetYear}`);
-    } else {
-      fx.setGentle(Boolean(state.gentle));
-    }
-  } else if (lastMode === "celebration") {
-    fx.stop();
-  }
-
-  if (finale) {
-    const digit = finaleDigit(state.remainingMs);
-    els.finaleNum.textContent = String(digit);
-    if (digit !== lastFinale) {
-      lastFinale = digit;
-      audio.beep(digit === 1);
-      audio.speak(String(digit));
-    }
-  } else {
-    lastFinale = null;
-  }
+  if (celebrating || finale) hideFallbackClock();
 
   if (!celebrating && !finale) {
-    theme.update({
-      parts: state.parts,
-      showSeconds: settings.showSeconds,
-      reducedMotion: reduced(),
-      now,
-    });
+    try {
+      if (!theme) throw new Error("theme missing");
+      theme.update({
+        parts: state.parts,
+        showSeconds: settings.showSeconds,
+        reducedMotion: reduced(),
+        now,
+      });
+      hideFallbackClock();
+      els.clock.hidden = false;
+    } catch (error) {
+      console.warn("Theme render failed", error);
+      showFallbackClock(state);
+    }
+  }
+
+  try {
+    if (celebrating) {
+      els.celebYear.textContent = String(state.targetYear);
+      els.celebMsg.textContent = settings.message || `Welcome ${state.targetYear}`;
+      if (lastMode !== "celebration") {
+        fx.start({ reduced: reduced(), audio, gentle: Boolean(state.gentle) });
+        audio.celebrate();
+        audio.speak(`Happy New Year ${state.targetYear}`);
+      } else {
+        fx.setGentle(Boolean(state.gentle));
+      }
+    } else if (lastMode === "celebration") {
+      fx.stop();
+    }
+  } catch (error) {
+    console.warn("Celebration effects failed", error);
+  }
+
+  try {
+    if (finale) {
+      const digit = finaleDigit(state.remainingMs);
+      els.finaleNum.textContent = String(digit);
+      if (digit !== lastFinale) {
+        lastFinale = digit;
+        audio.beep(digit === 1);
+        audio.speak(String(digit));
+      }
+    } else {
+      lastFinale = null;
+    }
+  } catch (error) {
+    console.warn("Finale render failed", error);
+    if (finale) showFallbackClock(state);
   }
 
   lastMode = state.mode;
@@ -256,29 +320,73 @@ function onSecondBoundary(state) {
   const key = `${state.mode}:${state.parts.totalSeconds}:${state.targetYear}`;
   if (key === lastSecondKey) return;
   lastSecondKey = key;
-  if (state.mode !== "finale" && state.mode !== "celebration" && settings.theme !== "flip") {
-    audio.tick();
+  try {
+    if (state.mode !== "finale" && state.mode !== "celebration" && settings.theme !== "flip") {
+      audio.tick();
+    }
+    if (settings.theme === "neon" && settings.flicker) audio.neonBuzz();
+  } catch (error) {
+    console.warn("Tick sound failed", error);
   }
-  if (settings.theme === "neon" && settings.flicker) audio.neonBuzz();
 }
 
 function frame(ts) {
   raf = requestAnimationFrame(frame);
   const now = new Date();
-  const state = currentState(previewStarted ? ts : now.getTime());
-  latestState = state;
-  renderChrome(state, now);
-  renderStage(state, now);
-  onSecondBoundary(state);
-  maybeApplyPendingUpdate();
+  let state = null;
+  try {
+    state = currentState(previewStarted ? ts : now.getTime());
+    latestState = state;
+  } catch (error) {
+    console.warn("Countdown state failed", error);
+    showFallbackClock(latestState);
+    return;
+  }
 
-  if (settings.theme === "analog" && !els.clock.hidden) {
-    theme.update({
-      parts: state.parts,
-      showSeconds: settings.showSeconds,
-      reducedMotion: reduced(),
-      now,
-    });
+  try {
+    renderChrome(state, now);
+    window.NYE_APP_READY = true;
+  } catch (error) {
+    console.warn("Header render failed", error);
+    try {
+      els.now.textContent = plainLocalTime(now);
+      window.NYE_APP_READY = true;
+    } catch (inner) {
+      console.warn("Plain time render failed", inner);
+    }
+  }
+
+  try {
+    renderStage(state, now);
+  } catch (error) {
+    console.warn("Stage render failed", error);
+    showFallbackClock(state);
+  }
+
+  try {
+    onSecondBoundary(state);
+  } catch (error) {
+    console.warn("Second boundary failed", error);
+  }
+
+  try {
+    maybeApplyPendingUpdate();
+  } catch (error) {
+    console.warn("Update check failed", error);
+  }
+
+  if (settings.theme === "analog" && els.clock && !els.clock.hidden && theme) {
+    try {
+      theme.update({
+        parts: state.parts,
+        showSeconds: settings.showSeconds,
+        reducedMotion: reduced(),
+        now,
+      });
+    } catch (error) {
+      console.warn("Analog render failed", error);
+      showFallbackClock(state);
+    }
   }
 }
 
@@ -397,7 +505,7 @@ async function applyWakeLock() {
       await wakeLock.release();
       wakeLock = null;
     }
-  } catch {
+  } catch (error) {
     /* wake lock denied */
   }
 }
@@ -476,14 +584,14 @@ async function checkForWorkerUpdate() {
   const base = appBaseUrl();
   try {
     await fetch(`${base}sw.js?fresh=${Date.now()}`, { cache: "no-store" });
-  } catch {
+  } catch (error) {
     /* offline: keep the installed worker */
   }
 
   let remoteVersion = null;
   try {
     remoteVersion = await readRemoteVersion();
-  } catch {
+  } catch (error) {
     remoteVersion = null;
   }
 
@@ -496,7 +604,7 @@ async function checkForWorkerUpdate() {
     } else if (swRegistration) {
       await swRegistration.update();
     }
-  } catch {
+  } catch (error) {
     /* update check failed */
   }
 
@@ -743,34 +851,74 @@ function bindNetwork() {
   sync();
 }
 
+function safeBootStep(label, fn) {
+  try {
+    return fn();
+  } catch (error) {
+    console.warn(label, error);
+    return undefined;
+  }
+}
+
 async function boot() {
-  stripUpdateParam();
-  applyQueryOverrides();
-  audio.setVolume(settings.volume);
-  audio.setVoice(settings.voice);
-  audio.setEnabled(false);
-  showAppVersion();
-  fillSettingsForm();
-  syncSoundButton();
-  bindSettings();
-  bindInstall();
-  bindNetwork();
-  setTheme(themeById(settings.theme).id);
-  document.getElementById("theme-name").textContent = themeById(settings.theme).name;
-  await applyWakeLock();
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") applyWakeLock();
+  safeBootStep("strip update param", stripUpdateParam);
+  safeBootStep("query overrides", applyQueryOverrides);
+  safeBootStep("audio setup", () => {
+    audio.setVolume(settings.volume);
+    audio.setVoice(settings.voice);
+    audio.setEnabled(false);
   });
-  document.addEventListener(
-    "pointerdown",
-    () => {
-      audio.unlock();
-    },
-    { once: true }
-  );
-  window.addEventListener("resize", fitSettingsPanel);
-  registerWorker();
+  safeBootStep("version label", showAppVersion);
+  safeBootStep("settings form", fillSettingsForm);
+  safeBootStep("sound button", syncSoundButton);
+  safeBootStep("settings bindings", bindSettings);
+  safeBootStep("install bindings", bindInstall);
+  safeBootStep("network bindings", bindNetwork);
+  safeBootStep("theme mount", () => {
+    setTheme(themeById(settings.theme).id);
+    const themeName = document.getElementById("theme-name");
+    if (themeName) themeName.textContent = themeById(settings.theme).name;
+  });
+  try {
+    await applyWakeLock();
+  } catch (error) {
+    console.warn("Wake lock failed", error);
+  }
+  safeBootStep("wake lock visibility", () => {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") applyWakeLock();
+    });
+  });
+  safeBootStep("audio unlock gesture", () => {
+    document.addEventListener(
+      "pointerdown",
+      () => {
+        try {
+          audio.unlock();
+        } catch (error) {
+          console.warn("Audio unlock failed", error);
+        }
+      },
+      { once: true }
+    );
+  });
+  safeBootStep("settings resize", () => {
+    window.addEventListener("resize", fitSettingsPanel);
+  });
+  safeBootStep("service worker", () => {
+    registerWorker();
+  });
   raf = requestAnimationFrame(frame);
 }
 
-boot();
+window.addEventListener("error", () => {
+  if (!window.NYE_APP_READY && typeof window.NYE_SHOW_FALLBACK === "function") {
+    window.NYE_SHOW_FALLBACK();
+  }
+});
+
+boot().catch((error) => {
+  console.warn("Boot failed", error);
+  if (typeof window.NYE_SHOW_FALLBACK === "function") window.NYE_SHOW_FALLBACK();
+  raf = requestAnimationFrame(frame);
+});

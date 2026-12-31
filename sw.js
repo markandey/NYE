@@ -13,6 +13,8 @@ const ASSETS = [
   "./css/fonts.css",
   "./css/app.css",
   "./js/version.js",
+  "./js/polyfills.js",
+  "./js/app.bundle.js",
   "./js/app.js",
   "./js/countdown.js",
   "./js/settings.js",
@@ -62,11 +64,21 @@ self.addEventListener("message", (event) => {
 });
 
 function fetchWithTimeout(request, ms) {
+  if (typeof AbortController === "undefined") {
+    return fetch(request, { cache: "no-store" });
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
-  return fetch(request, { cache: "no-store", signal: controller.signal }).finally(() => {
-    clearTimeout(timer);
-  });
+  return fetch(request, { cache: "no-store", signal: controller.signal }).then(
+    (response) => {
+      clearTimeout(timer);
+      return response;
+    },
+    (error) => {
+      clearTimeout(timer);
+      throw error;
+    }
+  );
 }
 
 function isNavigationRequest(request, url) {
@@ -86,7 +98,7 @@ async function networkFirst(request) {
       }
       return fresh;
     }
-  } catch {
+  } catch (error) {
     /* offline, timed out, or blocked */
   }
   return (

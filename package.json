@@ -3,8 +3,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/countdown.test.js",
+    "test": "npm run build:js && npm run check:compat && node --test tests/countdown.test.js",
     "start": "python3 scripts/serve.py",
-    "build": "node scripts/assemble-site.mjs"
+    "build:js": "node scripts/build-js.mjs",
+    "check:compat": "es-check es2017 js/app.bundle.js js/polyfills.js js/version.js sw.js",
+    "build": "npm run build:js && npm run check:compat && node scripts/assemble-site.mjs"
+  },
+  "devDependencies": {
+    "es-check": "^9.10.0",
+    "esbuild": "^0.28.2"
   }
 }

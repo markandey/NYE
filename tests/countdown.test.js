@@ -148,13 +148,19 @@ test("release version is shared by the page, settings, and service worker", () =
   assert.match(sw, /request\.mode === "navigate"/);
   assert.match(sw, /cache: "no-store"/);
   assert.match(html, new RegExp(`js/version\\.js\\?v=${version}`));
+  assert.match(html, new RegExp(`js/app\\.bundle\\.js\\?v=${version}`));
   assert.match(html, /id="app-version"/);
+  assert.match(html, /id="fallback-clock"/);
+  assert.doesNotMatch(html, /type="module"/);
   assert.match(app, /updateViaCache:\s*"none"/);
   assert.match(app, /registration\.update\(\)|swRegistration\.update\(\)/);
+  const bundle = readFileSync(new URL("../js/app.bundle.js", import.meta.url), "utf8");
+  assert.match(bundle, /NYE_APP_READY/);
+  assert.doesNotMatch(bundle, /\bcatch\s*\{/);
 });
 
 test("day group is omitted only when fewer than 24 hours remain", async () => {
-  const { groupsFromParts } = await import("../js/themes.js?v=2026.12.31.9");
+  const { groupsFromParts } = await import("../js/themes.js");
   const withDays = groupsFromParts({ days: 1, hours: 2, minutes: 3, seconds: 4 }, true);
   assert.deepEqual(withDays.map((g) => g.key), ["days", "hours", "minutes", "seconds"]);
   const lastDay = groupsFromParts({ days: 0, hours: 11, minutes: 5, seconds: 6 }, true);

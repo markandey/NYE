@@ -1,4 +1,4 @@
-import { normalizeFinaleMs } from "./countdown.js?v=2026.12.31.9";
+import { normalizeFinaleMs } from "./countdown.js?v=2026.12.31.10";
 
 export const STORAGE_KEY = "nye-countdown-settings-v1";
 
@@ -25,7 +25,7 @@ export function loadSettings() {
     const merged = { ...DEFAULT_SETTINGS, ...parsed };
     merged.finaleMs = normalizeFinaleMs(merged.finaleMs);
     return merged;
-  } catch {
+  } catch (error) {
     return { ...DEFAULT_SETTINGS };
   }
 }

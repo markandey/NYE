@@ -22,7 +22,7 @@ export class SoundEngine {
     if (this.ctx.state === "suspended") {
       try {
         await this.ctx.resume();
-      } catch {
+      } catch (error) {
         /* autoplay still blocked */
       }
     }
@@ -156,7 +156,7 @@ export class SoundEngine {
       utter.pitch = 1;
       utter.volume = this.volume;
       window.speechSynthesis.speak(utter);
-    } catch {
+    } catch (error) {
       /* speech unavailable */
     }
   }

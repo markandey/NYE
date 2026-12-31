@@ -45,7 +45,7 @@ export function pad(value, width = 2) {
 export function detectTimeZone() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
-  } catch {
+  } catch (error) {
     return "Local time";
   }
 }

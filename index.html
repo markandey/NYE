@@ -15,8 +15,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.9" />
-    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.9" />
+    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.10" />
+    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.10" />
     <script>
       (function () {
         var p = location.pathname;
@@ -41,6 +41,7 @@
 
       <main id="stage">
         <div id="clock" class="clock" aria-live="polite"></div>
+        <div id="fallback-clock" class="fallback-clock" hidden aria-live="polite"></div>
         <div id="finale" class="finale" hidden>
           <p class="finale-label">Midnight in</p>
           <div id="finale-num" class="finale-num">10</div>
@@ -137,7 +138,74 @@
 
     <div id="update-toast" class="update-toast" hidden role="status">Updated — reloading</div>
 
-    <script src="./js/version.js?v=2026.12.31.9"></script>
-    <script type="module" src="./js/app.js?v=2026.12.31.9"></script>
+    <script src="./js/polyfills.js?v=2026.12.31.10"></script>
+    <script>
+      (function () {
+        var started = Date.now();
+        function pad(value) {
+          var text = String(value);
+          return text.length < 2 ? "0" + text : text;
+        }
+        function nextYearStart(now) {
+          return new Date(now.getFullYear() + 1, 0, 1, 0, 0, 0, 0).getTime();
+        }
+        function paint() {
+          var fallback = document.getElementById("fallback-clock");
+          var clock = document.getElementById("clock");
+          var nowEl = document.getElementById("now");
+          var kicker = document.getElementById("kicker");
+          if (!fallback) return;
+          var now = new Date();
+          if (nowEl && (nowEl.textContent === "--:--" || nowEl.textContent === "--:--:--" || !window.NYE_APP_READY)) {
+            nowEl.textContent = pad(now.getHours()) + ":" + pad(now.getMinutes()) + ":" + pad(now.getSeconds());
+          }
+          if (now.getMonth() === 0) {
+            if (kicker) {
+              kicker.hidden = true;
+              kicker.textContent = "";
+            }
+            fallback.textContent = "Happy New Year " + now.getFullYear();
+          } else {
+            var remaining = Math.max(0, nextYearStart(now) - now.getTime());
+            var total = Math.floor(remaining / 1000);
+            var days = Math.floor(total / 86400);
+            var hours = Math.floor((total % 86400) / 3600);
+            var minutes = Math.floor((total % 3600) / 60);
+            var seconds = total % 60;
+            var parts = [];
+            if (days > 0) parts.push(pad(days));
+            parts.push(pad(hours), pad(minutes), pad(seconds));
+            fallback.textContent = parts.join(":");
+            if (kicker && !window.NYE_APP_READY) {
+              kicker.hidden = false;
+              kicker.textContent = "Entering " + (now.getFullYear() + 1) + " in";
+            }
+          }
+          fallback.hidden = false;
+          if (clock) clock.hidden = true;
+        }
+        function showFallback() {
+          if (window.NYE_APP_READY && !window.NYE_FORCE_FALLBACK) return;
+          window.NYE_FALLBACK_ON = true;
+          paint();
+        }
+        window.NYE_SHOW_FALLBACK = showFallback;
+        window.onerror = function () {
+          if (!window.NYE_APP_READY) showFallback();
+        };
+        window.setInterval(function () {
+          if (window.NYE_FALLBACK_ON && !window.NYE_APP_READY) {
+            paint();
+            return;
+          }
+          if (window.NYE_APP_READY) return;
+          var clock = document.getElementById("clock");
+          var empty = !clock || !clock.innerHTML;
+          if (empty && Date.now() - started > 1800) showFallback();
+        }, 250);
+      })();
+    </script>
+    <script src="./js/version.js?v=2026.12.31.10"></script>
+    <script src="./js/app.bundle.js?v=2026.12.31.10"></script>
   </body>
 </html>
