@@ -1,4 +1,4 @@
-import { normalizeFinaleMs } from "./countdown.js";
+import { normalizeFinaleMs } from "./countdown.js?v=2026.12.31.7";
 
 export const STORAGE_KEY = "nye-countdown-settings-v1";
 

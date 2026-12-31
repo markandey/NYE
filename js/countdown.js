@@ -62,7 +62,7 @@ export function getCountdownState(nowInput, options = {}) {
   const celebrationMs = Number.isFinite(options.celebrationMs)
     ? Math.max(0, options.celebrationMs)
     : DEFAULT_CELEBRATION_MS;
-  const finaleMs = normalizeFinaleMs(options.finaleMs ?? DEFAULT_FINALE_MS);
+  const finaleMs = normalizeFinaleMs(options.finaleMs != null ? options.finaleMs : DEFAULT_FINALE_MS);
   const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
   const t = now.getTime();
   const year = now.getFullYear();
@@ -110,10 +110,10 @@ export function getCountdownState(nowInput, options = {}) {
 
 /** Simulated last-N-seconds preview used by the settings test mode. */
 export function getPreviewState(elapsedMs, options = {}) {
-  const finaleMs = normalizeFinaleMs(options.finaleMs ?? DEFAULT_FINALE_MS);
-  const leadMs = options.leadMs ?? previewLeadMs(finaleMs);
-  const celebrationMs = options.celebrationMs ?? 12000;
-  const targetYear = options.targetYear ?? new Date().getFullYear() + 1;
+  const finaleMs = normalizeFinaleMs(options.finaleMs != null ? options.finaleMs : DEFAULT_FINALE_MS);
+  const leadMs = options.leadMs != null ? options.leadMs : previewLeadMs(finaleMs);
+  const celebrationMs = options.celebrationMs != null ? options.celebrationMs : 12000;
+  const targetYear = options.targetYear != null ? options.targetYear : new Date().getFullYear() + 1;
   const remainingMs = leadMs - elapsedMs;
 
   if (remainingMs > 0) {

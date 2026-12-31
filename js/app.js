@@ -6,11 +6,11 @@ import {
   getPreviewState,
   normalizeFinaleMs,
   previewLeadMs,
-} from "./countdown.js";
-import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js";
-import { SoundEngine } from "./audio.js";
-import { CelebrationFX } from "./celebration.js";
-import { THEMES, createTheme, themeById } from "./themes.js";
+} from "./countdown.js?v=2026.12.31.7";
+import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.7";
+import { SoundEngine } from "./audio.js?v=2026.12.31.7";
+import { CelebrationFX } from "./celebration.js?v=2026.12.31.7";
+import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.7";
 
 const PREVIEW_CELEB_MS = 12000;
 
@@ -52,8 +52,8 @@ let pendingUpdateReload = false;
 let updateReloadStarted = false;
 let swRegistration = null;
 
-const APP_VERSION = globalThis.APP_VERSION || "dev";
-const APP_BUILD = globalThis.APP_BUILD || APP_VERSION;
+const APP_VERSION = window.APP_VERSION || "dev";
+const APP_BUILD = window.APP_BUILD || APP_VERSION;
 const UPDATE_CHECK_MS = 15 * 60 * 1000;
 const RELOAD_GUARD_MS = 20000;
 const MIDNIGHT_GUARD_MS = 60 * 1000;
@@ -278,8 +278,11 @@ function frame(ts) {
 }
 
 function showAppVersion() {
+  const label = APP_BUILD === APP_VERSION ? APP_VERSION : `${APP_VERSION} (${APP_BUILD})`;
   const el = document.getElementById("app-version");
-  if (el) el.textContent = APP_BUILD === APP_VERSION ? APP_VERSION : `${APP_VERSION} (${APP_BUILD})`;
+  if (el) el.textContent = label;
+  const build = document.getElementById("build-id");
+  if (build) build.textContent = "v" + APP_VERSION;
 }
 
 function fillSettingsForm() {
@@ -564,16 +567,35 @@ function focusableIn(root) {
 }
 
 function scrollFocusedIntoView(el) {
-  if (!el || typeof el.scrollIntoView !== "function") return;
+  if (!el) return;
   try {
-    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (typeof el.scrollIntoView === "function") el.scrollIntoView(false);
   } catch (error) {
-    el.scrollIntoView(false);
+    /* old WebView */
   }
+  const card = document.getElementById("settings-card");
+  if (!card || !card.contains(el)) return;
+  const er = el.getBoundingClientRect();
+  const cr = card.getBoundingClientRect();
+  if (er.top < cr.top + 8) card.scrollTop -= cr.top + 8 - er.top;
+  else if (er.bottom > cr.bottom - 8) card.scrollTop += er.bottom - (cr.bottom - 8);
+}
+
+function fitSettingsPanel() {
+  const card = document.getElementById("settings-card");
+  if (!card || els.settings.hidden) return;
+  let height = window.innerHeight - 40;
+  if (height < 160) height = 160;
+  card.style.top = "20px";
+  card.style.bottom = "auto";
+  card.style.maxHeight = height + "px";
+  card.style.height = height + "px";
+  card.scrollTop = 0;
 }
 
 function openSettings() {
   els.settings.hidden = false;
+  fitSettingsPanel();
   const close = document.getElementById("btn-close-settings");
   close.focus();
   scrollFocusedIntoView(close);
@@ -745,6 +767,7 @@ async function boot() {
     },
     { once: true }
   );
+  window.addEventListener("resize", fitSettingsPanel);
   registerWorker();
   raf = requestAnimationFrame(frame);
 }

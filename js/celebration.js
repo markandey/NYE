@@ -71,16 +71,16 @@ export class CelebrationFX {
       shell,
       trail: [],
     });
-    this.audio?.fireworkWhistle();
+    if (this.audio) this.audio.fireworkWhistle();
   }
 
   burst(x, y, hue, shell = "peony") {
-    this.audio?.fireworkBoom();
+    if (this.audio) this.audio.fireworkBoom();
     if (shell === "willow") this.willow(x, y, hue);
     else if (shell === "crossette") this.crossette(x, y, hue);
     else if (shell === "glitter") this.glitter(x, y, hue);
     else this.peony(x, y, hue);
-    if (shell === "glitter" || shell === "willow") this.audio?.fireworkCrackle();
+    if ((shell === "glitter" || shell === "willow") && this.audio) this.audio.fireworkCrackle();
   }
 
   peony(x, y, hue) {

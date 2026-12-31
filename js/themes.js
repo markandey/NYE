@@ -1,4 +1,4 @@
-import { pad } from "./countdown.js";
+import { pad } from "./countdown.js?v=2026.12.31.7";
 
 export const THEMES = [
   { id: "flip", name: "Split-flap", blurb: "Airport board with mechanical flips" },
@@ -270,7 +270,7 @@ class FlipTheme {
         const digit = this.digits.get(`${g.key}-${i}`);
         digit.set(ch, {
           animate,
-          onFlip: () => this.ctx.audio?.flip(),
+          onFlip: () => { if (this.ctx.audio) this.ctx.audio.flip(); },
         });
       });
     });
