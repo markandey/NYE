@@ -1062,6 +1062,7 @@
     document.querySelectorAll(".theme-card").forEach((card) => {
       card.classList.toggle("active", card.dataset.theme === id);
     });
+    fitStage(true);
   }
   function currentState(nowMs) {
     if (previewStarted) {
@@ -1169,6 +1170,7 @@
   function setPseudoFullscreen(on) {
     pseudoFullscreen = on;
     document.body.classList.toggle("pseudo-fullscreen", on);
+    revealControls();
     const exitBtn = document.getElementById("btn-exit-fs");
     const hint = document.getElementById("fs-hint");
     exitBtn.hidden = !on;
@@ -1266,6 +1268,151 @@
     }
     lastMode = state.mode;
   }
+  var lastFitKey = "";
+  function viewportSize() {
+    const doc = document.documentElement;
+    return {
+      w: window.innerWidth || doc.clientWidth || 960,
+      h: window.innerHeight || doc.clientHeight || 540
+    };
+  }
+  function stageTargets() {
+    const size = viewportSize();
+    const portrait = size.h > size.w;
+    return {
+      w: size.w,
+      h: size.h,
+      portrait,
+      targetW: Math.floor(size.w * (portrait ? 0.94 : 0.88)),
+      targetH: Math.floor(size.h * (portrait ? 0.46 : 0.6))
+    };
+  }
+  function setBoardScale(el, scale) {
+    const value = "scale(" + scale + ")";
+    el.style.webkitTransformOrigin = "center center";
+    el.style.transformOrigin = "center center";
+    el.style.webkitTransform = value;
+    el.style.transform = value;
+  }
+  function clearBoardScale(el) {
+    el.style.webkitTransform = "none";
+    el.style.transform = "none";
+  }
+  function fitTextBlock(el, targetW, targetH) {
+    if (!el) return;
+    el.style.fontSize = "100px";
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
+    let size = Math.floor(100 * Math.min(targetW / rect.width, targetH / rect.height));
+    if (size < 36) size = 36;
+    el.style.fontSize = size + "px";
+  }
+  function fitClockBoard() {
+    const clock = els.clock;
+    if (!clock) return;
+    if (clock.hidden) {
+      clock.style.minHeight = "";
+      return;
+    }
+    const board = clock.querySelector(".analog-wrap") || clock.querySelector(".clock-board");
+    if (!board) return;
+    clearBoardScale(board);
+    const rect = board.getBoundingClientRect();
+    if (rect.width < 4 || rect.height < 4) return;
+    const targets = stageTargets();
+    let targetW = targets.targetW;
+    let targetH = targets.targetH;
+    const stage = document.getElementById("stage");
+    if (stage) {
+      const stageRect = stage.getBoundingClientRect();
+      if (stageRect.width > 40) targetW = Math.min(targetW, Math.floor(stageRect.width * 0.98));
+      if (stageRect.height > 40) targetH = Math.min(targetH, Math.floor(stageRect.height * 0.96));
+    }
+    let scale = Math.min(targetW / rect.width, targetH / rect.height);
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    setBoardScale(board, scale);
+    clock.style.minHeight = Math.ceil(rect.height * scale) + "px";
+    clock.setAttribute("data-fit-width", String(Math.round(rect.width * scale)));
+    clock.setAttribute("data-fit-height", String(Math.round(rect.height * scale)));
+  }
+  function fitStage(force) {
+    const targets = stageTargets();
+    const board = els.clock && (els.clock.querySelector(".analog-wrap") || els.clock.querySelector(".clock-board"));
+    const units = board ? board.querySelectorAll(".unit").length : 0;
+    const pieces = board ? board.querySelectorAll(".flip-digit, .nixie-tube, .glyph, .seven").length : 0;
+    const key = [
+      targets.w,
+      targets.h,
+      themeId,
+      units,
+      pieces,
+      els.clock && els.clock.hidden ? 1 : 0,
+      els.finale && els.finale.hidden ? 1 : 0,
+      els.celebrate && els.celebrate.hidden ? 1 : 0,
+      fullscreenElement() || pseudoFullscreen ? 1 : 0,
+      document.body.classList.contains("controls-idle") ? 1 : 0,
+      lastSecondKey
+    ].join("|");
+    if (!force && key === lastFitKey) return;
+    lastFitKey = key;
+    try {
+      fitClockBoard();
+    } catch (error) {
+      console.warn("Clock fit failed", error);
+    }
+    try {
+      if (els.finale && !els.finale.hidden) fitTextBlock(els.finaleNum, targets.targetW, targets.targetH);
+      if (els.celebrate && !els.celebrate.hidden) {
+        fitTextBlock(els.celebYear, targets.targetW, Math.floor(targets.h * 0.42));
+      }
+      const fallback = document.getElementById("fallback-clock");
+      if (fallback && !fallback.hidden) fitTextBlock(fallback, targets.targetW, targets.targetH);
+    } catch (error) {
+      console.warn("Stage text fit failed", error);
+    }
+  }
+  var idleTimer = 0;
+  function fullscreenActive() {
+    return Boolean(fullscreenElement()) || pseudoFullscreen;
+  }
+  function scheduleControlsHide() {
+    if (idleTimer) window.clearTimeout(idleTimer);
+    idleTimer = 0;
+    if (!fullscreenActive() || isSettingsOpen()) {
+      document.body.classList.remove("controls-idle");
+      return;
+    }
+    idleTimer = window.setTimeout(() => {
+      if (!fullscreenActive() || isSettingsOpen()) return;
+      document.body.classList.add("controls-idle");
+      fitStage(true);
+    }, 3500);
+  }
+  function revealControls() {
+    document.body.classList.remove("controls-idle");
+    scheduleControlsHide();
+    fitStage(true);
+  }
+  function bindControlReveal() {
+    const reveal = () => revealControls();
+    document.addEventListener("keydown", reveal);
+    document.addEventListener("mousemove", reveal);
+    document.addEventListener("mousedown", reveal);
+    document.addEventListener("touchstart", reveal);
+    document.addEventListener("pointerdown", reveal);
+    document.addEventListener("focusin", reveal);
+    window.addEventListener("resize", () => {
+      fitStage(true);
+      scheduleControlsHide();
+    });
+    window.addEventListener("orientationchange", () => {
+      window.setTimeout(() => fitStage(true), 50);
+    });
+    if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+      document.fonts.ready.then(() => fitStage(true)).catch(() => {
+      });
+    }
+  }
   function onSecondBoundary(state) {
     const key = "".concat(state.mode, ":").concat(state.parts.totalSeconds, ":").concat(state.targetYear);
     if (key === lastSecondKey) return;
@@ -1331,6 +1478,11 @@
         console.warn("Analog render failed", error);
         showFallbackClock(state);
       }
+    }
+    try {
+      fitStage(false);
+    } catch (error) {
+      console.warn("Stage fit failed", error);
     }
   }
   function showAppVersion() {
@@ -1412,6 +1564,7 @@
       const on = Boolean(fullscreenElement());
       document.getElementById("btn-fullscreen").textContent = on ? "Exit full screen" : "Full screen";
       document.getElementById("btn-exit-fs").hidden = !(on || pseudoFullscreen);
+      revealControls();
     };
     document.addEventListener("fullscreenchange", syncFs);
     document.addEventListener("webkitfullscreenchange", syncFs);
@@ -1801,6 +1954,10 @@
       });
       safeBootStep("settings resize", () => {
         window.addEventListener("resize", fitSettingsPanel);
+      });
+      safeBootStep("clock fit", () => {
+        bindControlReveal();
+        fitStage(true);
       });
       safeBootStep("service worker", () => {
         registerWorker();

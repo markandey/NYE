@@ -12,6 +12,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body {
+  min-height: 100vh;
   min-height: 100dvh;
   background: var(--bg);
   color: var(--fg);
@@ -31,11 +32,12 @@ body {
 #app {
   position: relative;
   z-index: 2;
+  min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr auto auto;
-  padding: calc(18px + var(--safe-top)) 16px calc(18px + var(--safe-bottom));
-  gap: 12px;
+  padding: calc(12px + var(--safe-top)) 12px calc(12px + var(--safe-bottom));
+  gap: 8px;
 }
 
 .top { text-align: center; }
@@ -44,12 +46,12 @@ body {
   letter-spacing: 0.04em;
   font-family: Oswald, sans-serif;
   font-weight: 500;
-  font-size: clamp(1.25rem, 4.6vw, 2.1rem);
+  font-size: 22px;
   color: var(--accent);
 }
 .meta.subtle {
-  margin-top: 6px;
-  font-size: 0.72rem;
+  margin-top: 4px;
+  font-size: 12px;
   letter-spacing: 0.04em;
   opacity: 0.55;
 }
@@ -64,7 +66,7 @@ h1 {
   margin: 6px 0 4px;
   font-family: Cinzel, serif;
   font-weight: 600;
-  font-size: clamp(1.4rem, 4vw, 2.4rem);
+  font-size: 22px;
 }
 .meta, .status, .message, .hint, .offline {
   margin: 0;
@@ -79,9 +81,22 @@ h1 {
   display: grid;
   place-items: center;
   min-height: 42vh;
+  overflow: hidden;
 }
 
-.clock { width: 100%; max-width: 1100px; }
+.clock {
+  width: 100%;
+  max-width: none;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
 .fallback-clock {
   margin: 0;
   color: #ffe7b0;
@@ -93,9 +108,9 @@ h1 {
   text-align: center;
 }
 .clock-board {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: flex;
+  display: -webkit-inline-box;
+  display: -webkit-inline-flex;
+  display: inline-flex;
   -webkit-flex-wrap: nowrap;
   flex-wrap: nowrap;
   -webkit-box-pack: center;
@@ -150,7 +165,7 @@ h1 {
   margin-top: 0.45em;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  font-size: clamp(0.68rem, 1.6vw, 0.85rem);
+  font-size: 12px;
   color: var(--muted);
 }
 
@@ -163,10 +178,10 @@ h1 {
 .finale-num, .celebrate h2 {
   margin: 0;
   font-family: "Bebas Neue", sans-serif;
-  font-size: clamp(7rem, 32vw, 16rem);
+  font-size: 28vw;
   line-height: 0.85;
 }
-.celebrate h2 { font-family: Cinzel, serif; font-size: clamp(4rem, 18vw, 9rem); }
+.celebrate h2 { font-family: Cinzel, serif; font-size: 18vw; }
 
 .dock {
   display: flex;
@@ -218,23 +233,24 @@ h1 {
 }
 .fs-hint {
   bottom: calc(16px + var(--safe-bottom));
-  width: min(92vw, 420px);
+  width: 92%;
+  max-width: 420px;
   margin: 0;
   text-align: center;
   color: var(--muted);
   font-size: 0.82rem;
 }
-body.pseudo-fullscreen .dock,
-body.pseudo-fullscreen .status,
-body.pseudo-fullscreen .offline,
-html:fullscreen .dock,
-html:-webkit-full-screen .dock {
+body.controls-idle .dock,
+body.controls-idle .status,
+body.controls-idle .offline,
+body.controls-idle .fs-exit,
+body.controls-idle .fs-hint {
   display: none;
 }
 body.pseudo-fullscreen #app,
 html:fullscreen #app,
 html:-webkit-full-screen #app {
-  padding-top: calc(28px + var(--safe-top));
+  padding-top: calc(16px + var(--safe-top));
 }
 .offline { text-align: center; color: #ffd27a; }
 
@@ -536,8 +552,18 @@ body[data-theme="minimal"] { background: #0e0e10; }
 
 /* Analog */
 body[data-theme="analog"] { background: radial-gradient(circle at top, #2b2418, #0c0b09); }
-.analog-wrap { display: grid; justify-items: center; gap: 18px; }
-.analog-face { width: min(280px, 70vw); }
+.analog-wrap {
+  display: -webkit-inline-box;
+  display: -webkit-inline-flex;
+  display: inline-flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.analog-face { width: 220px; margin-bottom: 12px; }
 .analog-rim { fill: #1a1610; stroke: #d7b56a; stroke-width: 4; }
 .analog-dial { fill: #f3ead7; }
 .analog-tick { stroke: #3a3124; stroke-width: 2; }
@@ -576,10 +602,20 @@ body[data-theme="matrix"] { background: #000; --accent: #6dff8a; --fg: #c8ffd4; 
 #stage { position: relative; }
 body[data-theme="matrix"] #clock {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
-  display: grid;
-  place-items: center;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
 }
 .matrix-rain {
   position: absolute;
