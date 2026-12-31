@@ -6,11 +6,11 @@ import {
   getPreviewState,
   normalizeFinaleMs,
   previewLeadMs,
-} from "./countdown.js?v=2026.12.31.7";
-import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.7";
-import { SoundEngine } from "./audio.js?v=2026.12.31.7";
-import { CelebrationFX } from "./celebration.js?v=2026.12.31.7";
-import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.7";
+} from "./countdown.js?v=2026.12.31.8";
+import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.8";
+import { SoundEngine } from "./audio.js?v=2026.12.31.8";
+import { CelebrationFX } from "./celebration.js?v=2026.12.31.8";
+import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.8";
 
 const PREVIEW_CELEB_MS = 12000;
 

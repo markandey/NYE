@@ -1,4 +1,4 @@
-import { pad } from "./countdown.js?v=2026.12.31.7";
+import { pad } from "./countdown.js?v=2026.12.31.8";
 
 export const THEMES = [
   { id: "flip", name: "Split-flap", blurb: "Airport board with mechanical flips" },
@@ -26,15 +26,34 @@ const SEGMENTS = {
   9: "abcdfg",
 };
 
-function groupsFromParts(parts, showSeconds) {
-  const dayWidth = parts.days > 99 ? 3 : 2;
-  const groups = [
-    { key: "days", label: "Days", value: pad(parts.days, dayWidth) },
-    { key: "hours", label: "Hours", value: pad(parts.hours) },
-    { key: "minutes", label: "Minutes", value: pad(parts.minutes) },
-  ];
+export function groupsFromParts(parts, showSeconds) {
+  const groups = [];
+  if (parts.days > 0) {
+    const dayWidth = parts.days > 99 ? 3 : 2;
+    groups.push({ key: "days", label: "Days", value: pad(parts.days, dayWidth) });
+  }
+  groups.push({ key: "hours", label: "Hours", value: pad(parts.hours) });
+  groups.push({ key: "minutes", label: "Minutes", value: pad(parts.minutes) });
   if (showSeconds) groups.push({ key: "seconds", label: "Seconds", value: pad(parts.seconds) });
   return groups;
+}
+
+function boardSignature(groups) {
+  return groups.map((g) => g.value.length + g.key).join("|");
+}
+
+function joinUnits(groups, renderUnit) {
+  return groups
+    .map((g, index) => {
+      const sep = index === 0 ? "" : `<div class="sep" aria-hidden="true"><i></i><i></i></div>`;
+      return sep + renderUnit(g);
+    })
+    .join("");
+}
+
+function markDays(board, groups) {
+  const hideDays = !groups.some((g) => g.key === "days");
+  board.classList.toggle("no-days", hideDays);
 }
 
 function sevenSegSvg(digit) {
@@ -114,17 +133,17 @@ class TextTheme {
 
   update(view) {
     const groups = groupsFromParts(view.parts, view.showSeconds);
-    const signature = groups.map((g) => g.value.length + g.key).join("|");
+    const signature = boardSignature(groups);
     if (signature !== this.signature) {
       this.signature = signature;
-      this.board.innerHTML = groups
-        .map(
-          (g) => `<div class="unit" data-unit="${g.key}">
+      markDays(this.board, groups);
+      this.board.innerHTML = joinUnits(
+        groups,
+        (g) => `<div class="unit" data-unit="${g.key}">
             <div class="digits">${[...g.value].map(() => `<span class="glyph">0</span>`).join("")}</div>
             <div class="label">${g.label}</div>
           </div>`
-        )
-        .join("");
+      );
     }
     groups.forEach((g) => {
       const unit = this.board.querySelector(`[data-unit="${g.key}"]`);
@@ -155,12 +174,13 @@ class NixieTheme {
 
   update(view) {
     const groups = groupsFromParts(view.parts, view.showSeconds);
-    const signature = groups.map((g) => g.value.length + g.key).join("|");
+    const signature = boardSignature(groups);
     if (signature !== this.signature) {
       this.signature = signature;
-      this.board.innerHTML = groups
-        .map(
-          (g) => `<div class="unit" data-unit="${g.key}">
+      markDays(this.board, groups);
+      this.board.innerHTML = joinUnits(
+        groups,
+        (g) => `<div class="unit" data-unit="${g.key}">
             <div class="tubes">${[...g.value]
               .map(
                 () => `<div class="nixie-tube">
@@ -173,8 +193,7 @@ class NixieTheme {
               .join("")}</div>
             <div class="label">${g.label}</div>
           </div>`
-        )
-        .join("");
+      );
     }
     groups.forEach((g) => {
       const unit = this.board.querySelector(`[data-unit="${g.key}"]`);
@@ -203,17 +222,17 @@ class SegmentTheme {
 
   update(view) {
     const groups = groupsFromParts(view.parts, view.showSeconds);
-    const signature = groups.map((g) => g.value.length + g.key).join("|");
+    const signature = boardSignature(groups);
     if (signature !== this.signature) {
       this.signature = signature;
-      this.board.innerHTML = groups
-        .map(
-          (g) => `<div class="unit" data-unit="${g.key}">
+      markDays(this.board, groups);
+      this.board.innerHTML = joinUnits(
+        groups,
+        (g) => `<div class="unit" data-unit="${g.key}">
             <div class="digits">${[...g.value].map(() => sevenSegSvg("0")).join("")}</div>
             <div class="label">${g.label}</div>
           </div>`
-        )
-        .join("");
+      );
     }
     groups.forEach((g) => {
       const unit = this.board.querySelector(`[data-unit="${g.key}"]`);
@@ -243,18 +262,18 @@ class FlipTheme {
 
   update(view) {
     const groups = groupsFromParts(view.parts, view.showSeconds);
-    const signature = groups.map((g) => g.value.length + g.key).join("|");
+    const signature = boardSignature(groups);
     if (signature !== this.signature) {
       this.signature = signature;
       this.digits.clear();
-      this.board.innerHTML = groups
-        .map(
-          (g) => `<div class="unit" data-unit="${g.key}">
+      markDays(this.board, groups);
+      this.board.innerHTML = joinUnits(
+        groups,
+        (g) => `<div class="unit" data-unit="${g.key}">
             <div class="digits"></div>
             <div class="label">${g.label}</div>
           </div>`
-        )
-        .join("");
+      );
       groups.forEach((g) => {
         const holder = this.board.querySelector(`[data-unit="${g.key}"] .digits`);
         [...g.value].forEach((_, i) => {
@@ -325,17 +344,17 @@ class AnalogTheme {
     this.hour.style.transform = `rotate(${h * 30}deg)`;
 
     const groups = groupsFromParts(view.parts, view.showSeconds);
-    const signature = groups.map((g) => g.value.length + g.key).join("|");
+    const signature = boardSignature(groups);
     if (signature !== this.signature) {
       this.signature = signature;
-      this.board.innerHTML = groups
-        .map(
-          (g) => `<div class="unit" data-unit="${g.key}">
+      markDays(this.board, groups);
+      this.board.innerHTML = joinUnits(
+        groups,
+        (g) => `<div class="unit" data-unit="${g.key}">
             <div class="digits">${[...g.value].map(() => `<span class="glyph">0</span>`).join("")}</div>
             <div class="label">${g.label}</div>
           </div>`
-        )
-        .join("");
+      );
     }
     groups.forEach((g) => {
       const unit = this.board.querySelector(`[data-unit="${g.key}"]`);
@@ -403,17 +422,17 @@ class MatrixTheme {
       this.canvas.style.opacity = "0.55";
     }
     const groups = groupsFromParts(view.parts, view.showSeconds);
-    const signature = groups.map((g) => g.value.length + g.key).join("|");
+    const signature = boardSignature(groups);
     if (signature !== this.signature) {
       this.signature = signature;
-      this.board.innerHTML = groups
-        .map(
-          (g) => `<div class="unit" data-unit="${g.key}">
+      markDays(this.board, groups);
+      this.board.innerHTML = joinUnits(
+        groups,
+        (g) => `<div class="unit" data-unit="${g.key}">
             <div class="digits">${[...g.value].map(() => `<span class="glyph">0</span>`).join("")}</div>
             <div class="label">${g.label}</div>
           </div>`
-        )
-        .join("");
+      );
     }
     groups.forEach((g) => {
       const unit = this.board.querySelector(`[data-unit="${g.key}"]`);

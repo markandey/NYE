@@ -151,6 +151,16 @@ test("release version is shared by the page, settings, and service worker", () =
   assert.match(app, /registration\.update\(\)|swRegistration\.update\(\)/);
 });
 
+test("day group is omitted only when fewer than 24 hours remain", async () => {
+  const { groupsFromParts } = await import("../js/themes.js?v=2026.12.31.8");
+  const withDays = groupsFromParts({ days: 1, hours: 2, minutes: 3, seconds: 4 }, true);
+  assert.deepEqual(withDays.map((g) => g.key), ["days", "hours", "minutes", "seconds"]);
+  const lastDay = groupsFromParts({ days: 0, hours: 11, minutes: 5, seconds: 6 }, true);
+  assert.deepEqual(lastDay.map((g) => g.key), ["hours", "minutes", "seconds"]);
+  const noSeconds = groupsFromParts({ days: 0, hours: 0, minutes: 9, seconds: 8 }, false);
+  assert.deepEqual(noSeconds.map((g) => g.key), ["hours", "minutes"]);
+});
+
 test("preview mode starts before the finale, then celebration, then ends", () => {
   const early = getPreviewState(1000, { targetYear: 2027 });
   assert.equal(early.mode, "nye");

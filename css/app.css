@@ -81,15 +81,61 @@ h1 {
   min-height: 42vh;
 }
 
-.clock { width: min(1100px, 100%); }
+.clock { width: 100%; max-width: 1100px; }
 .clock-board {
+  display: -webkit-box;
+  display: -webkit-flex;
   display: flex;
-  flex-wrap: wrap;
+  -webkit-flex-wrap: nowrap;
+  flex-wrap: nowrap;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
   justify-content: center;
-  gap: clamp(10px, 2.4vw, 28px);
+  -webkit-box-align: start;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
 }
-.unit { text-align: center; }
-.digits, .tubes { display: flex; gap: 0.12em; justify-content: center; }
+.unit {
+  text-align: center;
+  margin: 0 2px;
+}
+.digits, .tubes {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.digits > * + *,
+.tubes > * + * {
+  margin-left: 0.14em;
+}
+.sep {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-align-self: flex-start;
+  align-self: flex-start;
+  width: 0.7em;
+  height: 92px;
+  margin: 0 10px;
+  color: var(--accent);
+}
+.sep i {
+  display: block;
+  width: 0.28em;
+  height: 0.28em;
+  margin: 0.22em auto;
+  border-radius: 50%;
+  background: currentColor;
+}
 .label {
   margin-top: 0.45em;
   letter-spacing: 0.16em;
@@ -275,11 +321,27 @@ body[data-theme="flip"] { background: radial-gradient(circle at top, #2a241c, #0
 .flip-board { perspective: 900px; }
 .flip-digit {
   position: relative;
+  width: 52px;
+  height: 78px;
   width: clamp(42px, 11vw, 92px);
   height: clamp(64px, 16vw, 132px);
   font-family: "Bebas Neue", sans-serif;
+  font-size: 52px;
   font-size: clamp(42px, 11vw, 92px);
   color: #f3ead7;
+}
+.flip-board .sep { height: 78px; height: clamp(64px, 16vw, 132px); }
+.flip-board .sep i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: #cbb892;
+  box-shadow: inset 0 -2px 0 rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.12);
+}
+.clock-board.no-days .flip-digit {
+  width: 68px;
+  height: 102px;
+  font-size: 68px;
 }
 .flip-half, .flip-leaf {
   position: absolute;
@@ -319,6 +381,8 @@ body[data-theme="flip"] { background: radial-gradient(circle at top, #2a241c, #0
 body[data-theme="nixie"] { background: radial-gradient(circle at 50% 20%, #2a140c, #070504 60%); --accent: #ff9a4a; }
 .nixie-tube {
   position: relative;
+  width: 56px;
+  height: 112px;
   width: clamp(46px, 12vw, 86px);
   height: clamp(92px, 22vw, 160px);
   border-radius: 28px 28px 18px 18px;
@@ -332,8 +396,21 @@ body[data-theme="nixie"] { background: radial-gradient(circle at 50% 20%, #2a140
   display: grid;
   place-items: center;
   font-family: "Share Tech Mono", monospace;
+  font-size: 46px;
   font-size: clamp(42px, 11vw, 78px);
 }
+.nixie-board .sep { height: 112px; height: clamp(92px, 22vw, 160px); color: #ff9a4a; }
+.nixie-board .sep i {
+  background: #ffb15a;
+  box-shadow: 0 0 8px #ff7a1a, 0 0 16px #ff5a00;
+}
+.clock-board.no-days .nixie-tube {
+  width: 74px;
+  height: 142px;
+}
+.clock-board.no-days .nixie-digit,
+.clock-board.no-days .nixie-ghost { font-size: 60px; }
+.clock-board.no-days.nixie-board .sep { height: 142px; }
 .nixie-ghost { color: rgba(255,120,40,0.08); }
 .nixie-digit {
   color: #ffb15a;
@@ -365,9 +442,17 @@ body[data-theme="neon"] { background: #05040a; --accent: #7af6ff; }
   border-radius: 18px;
   box-shadow: 0 0 18px rgba(42, 212, 255, 0.18), inset 0 0 18px rgba(255, 79, 216, 0.08);
 }
+.neon-board .sep { height: 78px; color: #7af6ff; }
+.neon-board .sep i {
+  background: #f7ffff;
+  box-shadow: 0 0 6px #fff, 0 0 12px #7af6ff, 0 0 18px #ff4fd8;
+}
+.clock-board.no-days .neon-board .glyph,
+.no-days.neon-board .glyph { font-size: 4.4rem; }
 .neon-board .glyph {
   font-family: "Bebas Neue", sans-serif;
   font-weight: 400;
+  font-size: 3.2rem;
   font-size: clamp(2.8rem, 12vw, 7rem);
   color: #f7ffff;
   text-shadow: 0 0 4px #fff, 0 0 10px #7af6ff, 0 0 22px #2ad4ff, 0 0 36px #ff4fd8;
@@ -382,7 +467,13 @@ body.flicker[data-theme="neon"] .neon-board { animation: neon-flicker 3.4s infin
 
 /* LED / VFD segments */
 .segment-board .digits { align-items: end; }
-.seven { width: clamp(36px, 9vw, 78px); height: auto; }
+.seven { width: 42px; height: auto; width: clamp(36px, 9vw, 78px); }
+.segment-board .sep { height: 78px; }
+body[data-theme="led"] .sep { color: #ff3b30; }
+body[data-theme="led"] .sep i { box-shadow: 0 0 6px #ff3b30; }
+body[data-theme="vfd"] .sep { color: #8dffd8; }
+body[data-theme="vfd"] .sep i { box-shadow: 0 0 7px #3dffc0; }
+.clock-board.no-days .seven { width: 58px; }
 .seg { fill: rgba(255,255,255,0.06); }
 body[data-theme="led"] { background: #090909; --accent: #ff4d4d; }
 body[data-theme="led"] .seg.on { fill: #ff3b30; filter: drop-shadow(0 0 6px #ff3b30); }
@@ -395,8 +486,13 @@ body[data-theme="lcd"] { background: #1c2414; --accent: #d7e8a8; }
 body[data-theme="lcd"] #app { background: linear-gradient(#c5d59a, #9aaf6d); margin: 12px; border-radius: 18px; min-height: calc(100dvh - 24px); color: #1b2412; }
 body[data-theme="lcd"] .kicker, body[data-theme="lcd"] .meta, body[data-theme="lcd"] .status, body[data-theme="lcd"] .label { color: #1b2412; }
 body[data-theme="lcd"] .dock-btn { color: #f4efe6; }
+.lcd-board .sep { height: 72px; color: #1a2410; }
+.lcd-board .sep i { border-radius: 1px; }
+.clock-board.no-days .lcd-board .glyph,
+.no-days.lcd-board .glyph { font-size: 4.6rem; }
 .lcd-board .glyph {
   font-family: VT323, monospace;
+  font-size: 3.4rem;
   font-size: clamp(3rem, 12vw, 7rem);
   color: #1a2410;
   background: rgba(20, 30, 10, 0.08);
@@ -405,9 +501,14 @@ body[data-theme="lcd"] .dock-btn { color: #f4efe6; }
 
 /* Minimal */
 body[data-theme="minimal"] { background: #0e0e10; }
+.minimal-board .sep { height: 72px; color: #f4efe6; }
+.minimal-board .sep i { width: 0.16em; height: 0.16em; }
+.clock-board.no-days .minimal-board .glyph,
+.no-days.minimal-board .glyph { font-size: 4.8rem; }
 .minimal-board .glyph {
   font-family: "Cormorant Garamond", serif;
   font-weight: 500;
+  font-size: 3.4rem;
   font-size: clamp(3rem, 12vw, 7.5rem);
   letter-spacing: 0.04em;
 }
@@ -422,16 +523,25 @@ body[data-theme="analog"] { background: radial-gradient(circle at top, #2b2418, 
 .hand { stroke: #1b1712; stroke-width: 3; transform-origin: 100px 100px; }
 .hand.second { stroke: #b42318; stroke-width: 1.5; }
 .analog-pin { fill: #1b1712; }
+.analog-board .sep { height: 42px; margin: 0 6px; color: #d7b56a; }
 .analog-board .glyph {
   font-family: Cinzel, serif;
+  font-size: 2rem;
   font-size: clamp(1.8rem, 7vw, 3.4rem);
 }
+.clock-board.no-days .analog-board .glyph,
+.no-days.analog-board .glyph { font-size: 2.6rem; }
 
 /* Gold */
 body[data-theme="gold"] { background: radial-gradient(circle at 50% 0%, #3a2a12, #09070a 58%); --accent: #f0d48a; }
+.gold-board .sep { height: 72px; color: #f0d48a; }
+.gold-board .sep i { box-shadow: 0 0 8px rgba(240, 212, 138, 0.7); }
+.clock-board.no-days .gold-board .glyph,
+.no-days.gold-board .glyph { font-size: 4.2rem; }
 .gold-board .glyph {
   font-family: Cinzel, serif;
   font-weight: 700;
+  font-size: 3rem;
   font-size: clamp(2.6rem, 11vw, 6.6rem);
   background: linear-gradient(#fff4cc, #d4a84b 45%, #8a6420);
   -webkit-background-clip: text;
@@ -458,8 +568,13 @@ body[data-theme="matrix"] #clock {
   pointer-events: none;
 }
 .matrix-board { position: relative; z-index: 1; }
+.matrix-board .sep { height: 68px; color: #6dff8a; }
+.matrix-board .sep i { box-shadow: 0 0 8px #39ff6a; }
+.clock-board.no-days .matrix-board .glyph,
+.no-days.matrix-board .glyph { font-size: 4rem; }
 .matrix-board .glyph {
   font-family: "Share Tech Mono", monospace;
+  font-size: 2.8rem;
   font-size: clamp(2.4rem, 10vw, 6rem);
   color: #9dffb0;
   text-shadow: 0 0 10px #39ff6a;
@@ -526,5 +641,22 @@ body.reduced-motion .neon-board {
 }
 
 @media (max-width: 520px) {
-  .clock-board { gap: 12px 10px; }
+  .sep { margin: 0 4px; width: 0.45em; }
+  .flip-digit { width: 34px; height: 52px; font-size: 34px; }
+  .flip-board .sep { height: 52px; }
+  .clock-board.no-days .flip-digit { width: 46px; height: 70px; font-size: 46px; }
+  .clock-board.no-days .flip-board .sep,
+  .no-days.flip-board .sep { height: 70px; }
+  .nixie-tube { width: 32px; height: 64px; }
+  .nixie-digit, .nixie-ghost { font-size: 28px; }
+  .nixie-board .sep { height: 64px; }
+  .clock-board.no-days .nixie-tube { width: 44px; height: 86px; }
+  .clock-board.no-days .nixie-digit,
+  .clock-board.no-days .nixie-ghost { font-size: 36px; }
+  .clock-board.no-days.nixie-board .sep { height: 86px; }
+  .neon-board .glyph, .lcd-board .glyph, .minimal-board .glyph, .gold-board .glyph, .matrix-board .glyph { font-size: 2.1rem; }
+  .clock-board.no-days .glyph { font-size: 2.8rem; }
+  .seven { width: 26px; }
+  .clock-board.no-days .seven { width: 36px; }
+  .segment-board .sep, .neon-board .sep, .lcd-board .sep, .minimal-board .sep, .gold-board .sep, .matrix-board .sep { height: 52px; }
 }
