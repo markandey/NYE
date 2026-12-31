@@ -25,7 +25,7 @@ npm start
 
 Then open `http://127.0.0.1:4173/NYE/`.
 
-Sound stays off until you turn it on. Use **Preview** to rehearse the last 15 seconds, the finale, and the celebration.
+Sound stays off until you turn it on. Use **Preview** to rehearse the last few seconds before the big countdown, the finale, and the celebration. The finale defaults to the last 30 seconds and can be set to 10, 30, or 60 seconds.
 
 ## Fonts
 

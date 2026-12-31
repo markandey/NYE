@@ -1,7 +1,19 @@
 /** Pure New Year countdown logic. Uses the runtime's local time zone. */
 
 export const DEFAULT_CELEBRATION_MS = 24 * 60 * 60 * 1000;
-export const FINALE_MS = 10 * 1000;
+export const DEFAULT_FINALE_MS = 30 * 1000;
+export const FINALE_CHOICES_MS = [10 * 1000, 30 * 1000, 60 * 1000];
+export const FINALE_MS = DEFAULT_FINALE_MS;
+export const PREVIEW_LEAD_PAD_MS = 5 * 1000;
+
+export function normalizeFinaleMs(value) {
+  const ms = Number(value);
+  return FINALE_CHOICES_MS.includes(ms) ? ms : DEFAULT_FINALE_MS;
+}
+
+export function previewLeadMs(finaleMs = DEFAULT_FINALE_MS) {
+  return normalizeFinaleMs(finaleMs) + PREVIEW_LEAD_PAD_MS;
+}
 
 export function startOfLocalYear(year) {
   return new Date(year, 0, 1, 0, 0, 0, 0);
@@ -44,12 +56,13 @@ export function finaleDigit(remainingMs) {
 
 /**
  * @param {Date|number} nowInput
- * @param {{ celebrationMs?: number }} [options]
+ * @param {{ celebrationMs?: number, finaleMs?: number }} [options]
  */
 export function getCountdownState(nowInput, options = {}) {
   const celebrationMs = Number.isFinite(options.celebrationMs)
     ? Math.max(0, options.celebrationMs)
     : DEFAULT_CELEBRATION_MS;
+  const finaleMs = normalizeFinaleMs(options.finaleMs ?? DEFAULT_FINALE_MS);
   const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
   const t = now.getTime();
   const year = now.getFullYear();
@@ -75,7 +88,7 @@ export function getCountdownState(nowInput, options = {}) {
   const parts = splitRemaining(remainingMs);
   const isDecember = now.getMonth() === 11;
   const isNewYearsEve = isDecember && now.getDate() === 31;
-  const finale = remainingMs > 0 && remainingMs <= FINALE_MS;
+  const finale = remainingMs > 0 && remainingMs <= finaleMs;
 
   let mode = "waiting";
   if (finale) mode = "finale";
@@ -97,13 +110,14 @@ export function getCountdownState(nowInput, options = {}) {
 
 /** Simulated last-N-seconds preview used by the settings test mode. */
 export function getPreviewState(elapsedMs, options = {}) {
-  const leadMs = options.leadMs ?? 15000;
+  const finaleMs = normalizeFinaleMs(options.finaleMs ?? DEFAULT_FINALE_MS);
+  const leadMs = options.leadMs ?? previewLeadMs(finaleMs);
   const celebrationMs = options.celebrationMs ?? 12000;
   const targetYear = options.targetYear ?? new Date().getFullYear() + 1;
   const remainingMs = leadMs - elapsedMs;
 
   if (remainingMs > 0) {
-    const finale = remainingMs <= FINALE_MS;
+    const finale = remainingMs <= finaleMs;
     return {
       mode: finale ? "finale" : "nye",
       preview: true,

@@ -47,13 +47,27 @@ test("December 31 evening counts down to the next January 1", () => {
   assert.equal(state.targetTime, startOfLocalYear(2027).getTime());
 });
 
-test("last 10 seconds of December 31 enter finale mode", () => {
-  const now = new Date(2026, 11, 31, 23, 59, 51, 200);
-  const state = getCountdownState(now);
-  assert.equal(state.mode, "finale");
-  assert.equal(state.finale, true);
-  assert.equal(state.targetYear, 2027);
-  assert.equal(finaleDigit(state.remainingMs), 9);
+test("default finale starts 30 seconds before midnight", () => {
+  const before = getCountdownState(new Date(2026, 11, 31, 23, 59, 29, 0));
+  assert.equal(before.mode, "nye");
+  assert.equal(before.finale, false);
+
+  const start = getCountdownState(new Date(2026, 11, 31, 23, 59, 30, 0));
+  assert.equal(start.mode, "finale");
+  assert.equal(start.finale, true);
+  assert.equal(finaleDigit(start.remainingMs), 30);
+
+  const late = getCountdownState(new Date(2026, 11, 31, 23, 59, 51, 200));
+  assert.equal(late.mode, "finale");
+  assert.equal(finaleDigit(late.remainingMs), 9);
+});
+
+test("finale length can be 10, 30, or 60 seconds", () => {
+  const at20 = new Date(2026, 11, 31, 23, 59, 40, 0);
+  assert.equal(getCountdownState(at20, { finaleMs: 10000 }).mode, "nye");
+  assert.equal(getCountdownState(at20, { finaleMs: 30000 }).mode, "finale");
+  assert.equal(getCountdownState(new Date(2026, 11, 31, 23, 59, 0, 0), { finaleMs: 60000 }).mode, "finale");
+  assert.equal(getCountdownState(new Date(2026, 11, 31, 23, 58, 59, 0), { finaleMs: 60000 }).mode, "nye");
 });
 
 test("exactly midnight on January 1 starts the celebration", () => {
@@ -137,20 +151,20 @@ test("release version is shared by the page, settings, and service worker", () =
   assert.match(app, /registration\.update\(\)|swRegistration\.update\(\)/);
 });
 
-test("preview mode walks the last 15 seconds, then celebration, then ends", () => {
+test("preview mode starts before the finale, then celebration, then ends", () => {
   const early = getPreviewState(1000, { targetYear: 2027 });
   assert.equal(early.mode, "nye");
   assert.equal(early.preview, true);
-  assert.equal(early.parts.seconds, 14);
+  assert.equal(early.parts.seconds, 34);
 
   const finale = getPreviewState(6000, { targetYear: 2027 });
   assert.equal(finale.mode, "finale");
-  assert.equal(finaleDigit(finale.remainingMs), 9);
+  assert.equal(finaleDigit(finale.remainingMs), 29);
 
-  const party = getPreviewState(16000, { targetYear: 2027, celebrationMs: 12000 });
+  const party = getPreviewState(36000, { targetYear: 2027, celebrationMs: 12000 });
   assert.equal(party.mode, "celebration");
   assert.equal(party.targetYear, 2027);
 
-  const done = getPreviewState(28000, { targetYear: 2027, celebrationMs: 12000 });
+  const done = getPreviewState(48000, { targetYear: 2027, celebrationMs: 12000 });
   assert.equal(done, null);
 });

@@ -4,13 +4,14 @@ import {
   formatLocalTime,
   getCountdownState,
   getPreviewState,
+  normalizeFinaleMs,
+  previewLeadMs,
 } from "./countdown.js";
 import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js";
 import { SoundEngine } from "./audio.js";
 import { CelebrationFX } from "./celebration.js";
 import { THEMES, createTheme, themeById } from "./themes.js";
 
-const PREVIEW_LEAD_MS = 15000;
 const PREVIEW_CELEB_MS = 12000;
 
 const els = {
@@ -63,7 +64,7 @@ function applyQueryOverrides() {
     settings.theme = params.get("theme");
   }
   if (params.get("celebrate") === "1") {
-    previewStarted = performance.now() - PREVIEW_LEAD_MS - 200;
+    previewStarted = performance.now() - previewLeadMs(settings.finaleMs) - 200;
   }
   if (params.get("preview") === "1") {
     previewStarted = performance.now();
@@ -95,7 +96,8 @@ function setTheme(id) {
 function currentState(nowMs) {
   if (previewStarted) {
     const preview = getPreviewState(nowMs - previewStarted, {
-      leadMs: PREVIEW_LEAD_MS,
+      leadMs: previewLeadMs(settings.finaleMs),
+      finaleMs: settings.finaleMs,
       celebrationMs: PREVIEW_CELEB_MS,
       targetYear: new Date().getFullYear() + (new Date().getMonth() === 0 && new Date().getDate() === 1 ? 0 : 1),
     });
@@ -105,7 +107,10 @@ function currentState(nowMs) {
       return preview;
     }
   }
-  return getCountdownState(new Date(), { celebrationMs: settings.celebrationMs });
+  return getCountdownState(new Date(), {
+    celebrationMs: settings.celebrationMs,
+    finaleMs: settings.finaleMs,
+  });
 }
 
 function renderChrome(state, now) {
@@ -287,6 +292,7 @@ function fillSettingsForm() {
   document.getElementById("set-title").value = settings.title;
   document.getElementById("set-message").value = settings.message;
   document.getElementById("set-celeb").value = String(settings.celebrationMs);
+  document.getElementById("set-finale").value = String(normalizeFinaleMs(settings.finaleMs));
   document.getElementById("set-wake").checked = settings.wakeLock;
   document.getElementById("set-motion").value = settings.motion;
   document.getElementById("set-flicker").checked = settings.flicker;
@@ -317,6 +323,7 @@ function bindSettings() {
     settings.title = document.getElementById("set-title").value.trim() || "New Year Countdown";
     settings.message = document.getElementById("set-message").value.trim();
     settings.celebrationMs = Number(document.getElementById("set-celeb").value);
+    settings.finaleMs = normalizeFinaleMs(document.getElementById("set-finale").value);
     settings.wakeLock = document.getElementById("set-wake").checked;
     settings.motion = document.getElementById("set-motion").value;
     settings.flicker = document.getElementById("set-flicker").checked;
@@ -403,7 +410,8 @@ function updateMustWait() {
   const state = latestState;
   if (!state) return false;
   if (state.mode === "celebration" || state.mode === "finale") return true;
-  if (state.remainingMs > 0 && state.remainingMs <= MIDNIGHT_GUARD_MS) return true;
+  const finaleWindowMs = Math.max(MIDNIGHT_GUARD_MS, previewLeadMs(settings.finaleMs));
+  if (state.remainingMs > 0 && state.remainingMs <= finaleWindowMs) return true;
   return false;
 }
 
