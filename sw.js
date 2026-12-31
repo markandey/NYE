@@ -1,4 +1,4 @@
-const CACHE = "nye-countdown-v2";
+const CACHE = "nye-countdown-v3";
 const BASE = new URL("./", self.location.href);
 
 const ASSETS = [

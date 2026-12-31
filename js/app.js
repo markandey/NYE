@@ -15,7 +15,6 @@ const PREVIEW_CELEB_MS = 12000;
 
 const els = {
   body: document.body,
-  title: document.getElementById("title"),
   kicker: document.getElementById("kicker"),
   message: document.getElementById("message"),
   tz: document.getElementById("tz"),
@@ -46,6 +45,7 @@ let previewStarted = 0;
 let deferredInstall = null;
 let wakeLock = null;
 let raf = 0;
+let pseudoFullscreen = false;
 
 function applyQueryOverrides() {
   const params = new URLSearchParams(location.search);
@@ -99,29 +99,94 @@ function currentState(nowMs) {
 }
 
 function renderChrome(state, now) {
-  els.title.textContent = settings.title || "New Year Countdown";
+  const zone = detectTimeZone();
+  const clock = formatLocalTime(now, settings.hour12);
   els.message.textContent = settings.message || "";
   els.message.hidden = !settings.message;
-  els.tz.textContent = detectTimeZone();
-  els.now.textContent = formatLocalTime(now, settings.hour12);
+  els.tz.textContent = zone;
+  els.now.textContent = clock;
+  const setTz = document.getElementById("set-tz");
+  const setNow = document.getElementById("set-now");
+  if (setTz) setTz.textContent = zone;
+  if (setNow) setNow.textContent = clock;
   els.body.dataset.mode = state.mode;
   els.body.classList.toggle("reduced-motion", reduced());
   els.body.classList.toggle("flicker", Boolean(settings.flicker) && !reduced());
   els.body.classList.toggle("hide-seconds", !settings.showSeconds);
 
   if (state.mode === "celebration") {
-    els.kicker.textContent = state.preview ? "Preview" : "Midnight";
-    els.status.textContent = settings.message || "Happy New Year";
+    els.kicker.textContent = `Happy New Year ${state.targetYear}`;
   } else if (state.mode === "finale") {
-    els.kicker.textContent = state.preview ? "Preview finale" : "The final seconds";
-    els.status.textContent = `Counting down to ${state.targetYear}`;
-  } else if (state.mode === "nye") {
-    els.kicker.textContent = state.isNewYearsEve ? "New Year's Eve" : "December";
-    els.status.textContent = `Until midnight, 1 January ${state.targetYear}`;
+    els.kicker.textContent = state.preview ? "Preview finale" : "Midnight in";
+  } else if (!state.isDecember) {
+    els.kicker.textContent = `Entering ${state.targetYear} in`;
   } else {
-    els.kicker.textContent = "See you in December";
-    els.status.textContent = `Counting toward 1 January ${state.targetYear}`;
+    els.kicker.textContent = settings.title && settings.title !== "New Year Countdown"
+      ? settings.title
+      : `Entering ${state.targetYear} in`;
   }
+}
+
+function syncSoundButton() {
+  const btn = document.getElementById("btn-sound");
+  btn.textContent = settings.sound ? "Sound on" : "Sound off";
+  btn.setAttribute("aria-pressed", settings.sound ? "true" : "false");
+  btn.classList.toggle("sound-on", settings.sound);
+  btn.classList.toggle("sound-off", !settings.sound);
+}
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement || null;
+}
+
+function isIosSafari() {
+  const ua = navigator.userAgent || "";
+  const iOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return iOS;
+}
+
+function setPseudoFullscreen(on) {
+  pseudoFullscreen = on;
+  document.body.classList.toggle("pseudo-fullscreen", on);
+  const exitBtn = document.getElementById("btn-exit-fs");
+  const hint = document.getElementById("fs-hint");
+  exitBtn.hidden = !on;
+  hint.hidden = !(on && isIosSafari());
+  document.getElementById("btn-fullscreen").textContent = on || fullscreenElement() ? "Exit full screen" : "Full screen";
+}
+
+async function toggleFullscreen() {
+  if (pseudoFullscreen) {
+    setPseudoFullscreen(false);
+    return;
+  }
+  if (fullscreenElement()) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+    if (exit) await exit.call(document);
+    setPseudoFullscreen(false);
+    return;
+  }
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen || root.webkitRequestFullScreen;
+  if (request) {
+    try {
+      await request.call(root);
+      document.getElementById("btn-fullscreen").textContent = "Exit full screen";
+      return;
+    } catch {
+      /* fall through to pseudo fullscreen */
+    }
+  }
+  const videoFs = document.body.webkitEnterFullscreen;
+  if (typeof videoFs === "function" && !isIosSafari()) {
+    try {
+      videoFs.call(document.body);
+      return;
+    } catch {
+      /* fall through */
+    }
+  }
+  setPseudoFullscreen(true);
 }
 
 function renderStage(state, now) {
@@ -135,7 +200,7 @@ function renderStage(state, now) {
     els.celebYear.textContent = String(state.targetYear);
     els.celebMsg.textContent = settings.message || `Welcome ${state.targetYear}`;
     if (lastMode !== "celebration") {
-      fx.start({ reduced: reduced() });
+      fx.start({ reduced: reduced(), audio });
       audio.celebrate();
       audio.speak(`Happy New Year ${state.targetYear}`);
     }
@@ -246,6 +311,7 @@ function bindSettings() {
     } else {
       audio.setEnabled(false);
     }
+    syncSoundButton();
     await applyWakeLock();
   };
 
@@ -263,22 +329,28 @@ function bindSettings() {
     lastMode = "";
     els.settings.hidden = true;
   });
-  document.getElementById("btn-fullscreen").addEventListener("click", async () => {
-    try {
-      if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-      else await document.exitFullscreen();
-    } catch {
-      /* fullscreen blocked */
-    }
+  document.getElementById("btn-fullscreen").addEventListener("click", () => {
+    toggleFullscreen();
   });
+  document.getElementById("btn-exit-fs").addEventListener("click", () => {
+    toggleFullscreen();
+  });
+  const syncFs = () => {
+    const on = Boolean(fullscreenElement());
+    document.getElementById("btn-fullscreen").textContent = on ? "Exit full screen" : "Full screen";
+    document.getElementById("btn-exit-fs").hidden = !(on || pseudoFullscreen);
+  };
+  document.addEventListener("fullscreenchange", syncFs);
+  document.addEventListener("webkitfullscreenchange", syncFs);
   document.getElementById("btn-sound").addEventListener("click", async () => {
     settings.sound = !settings.sound;
     persist();
     fillSettingsForm();
+    syncSoundButton();
     if (settings.sound) {
       await audio.unlock();
       audio.setEnabled(true);
-      audio.beep(false);
+      audio.tick();
     } else {
       audio.setEnabled(false);
     }
@@ -346,6 +418,7 @@ async function boot() {
   audio.setVoice(settings.voice);
   audio.setEnabled(false);
   fillSettingsForm();
+  syncSoundButton();
   bindSettings();
   bindInstall();
   bindNetwork();

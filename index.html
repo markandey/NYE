@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#07060c" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="description" content="Offline New Year's Eve countdown clock with flip, nixie, neon, and more themes." />
     <title>New Year Countdown</title>
@@ -27,14 +28,13 @@
     <canvas id="fx" aria-hidden="true"></canvas>
     <div id="app">
       <header class="top">
-        <p id="kicker" class="kicker">New Year's Eve</p>
-        <h1 id="title">New Year Countdown</h1>
-        <p class="meta">
+        <h1 id="kicker" class="kicker">Entering 2027 in</h1>
+        <p id="message" class="message" hidden></p>
+        <p class="meta subtle">
           <span id="tz">Local time</span>
           <span class="dot">·</span>
           <span id="now">--:--:--</span>
         </p>
-        <p id="message" class="message" hidden></p>
       </header>
 
       <main id="stage">
@@ -50,17 +50,20 @@
         </div>
       </main>
 
-      <p id="status" class="status">Until midnight</p>
+      <p id="status" class="status" hidden>Until midnight</p>
       <p id="offline-badge" class="offline" hidden>Offline — cached clock is running</p>
 
       <nav class="dock" aria-label="Clock controls">
-        <button type="button" id="btn-sound" class="dock-btn">Sound</button>
+        <button type="button" id="btn-sound" class="dock-btn sound-off" aria-pressed="false">Sound off</button>
         <button type="button" id="btn-preview" class="dock-btn">Preview</button>
         <button type="button" id="btn-fullscreen" class="dock-btn">Full screen</button>
         <button type="button" id="btn-settings" class="dock-btn primary">Settings</button>
         <button type="button" id="btn-install" class="dock-btn" hidden>Install</button>
       </nav>
     </div>
+
+    <button type="button" id="btn-exit-fs" class="fs-exit" hidden>Exit full screen</button>
+    <p id="fs-hint" class="fs-hint" hidden>On iPhone, use Share → Add to Home Screen for a true full-screen clock.</p>
 
     <aside id="settings" class="settings" hidden>
       <div class="settings-card">
@@ -100,6 +103,7 @@
           <span>Keep screen awake</span>
           <input id="set-wake" type="checkbox" />
         </label>
+        <p class="hint">Local time: <span id="set-tz">Local time</span> · <span id="set-now">--:--:--</span></p>
         <label class="stack">
           <span>Title</span>
           <input id="set-title" type="text" maxlength="48" />

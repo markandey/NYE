@@ -41,10 +41,17 @@ body {
 .top { text-align: center; }
 .kicker {
   margin: 0;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  font-family: Oswald, sans-serif;
+  font-weight: 500;
+  font-size: clamp(1.25rem, 4.6vw, 2.1rem);
   color: var(--accent);
+}
+.meta.subtle {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
 }
 h1 {
   margin: 6px 0 4px;
@@ -115,6 +122,46 @@ h1 {
   min-height: 44px;
 }
 .dock-btn.primary { background: #2a2418; border-color: #e8c478; }
+.dock-btn.sound-on { background: #2a2418; border-color: #e8c478; }
+.dock-btn.sound-off { opacity: 0.78; }
+.fs-exit, .fs-hint {
+  position: fixed;
+  z-index: 9;
+}
+.fs-hint {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.fs-exit {
+  top: calc(12px + var(--safe-top));
+  right: 12px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(12, 11, 18, 0.82);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+}
+.fs-hint {
+  bottom: calc(16px + var(--safe-bottom));
+  width: min(92vw, 420px);
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+body.pseudo-fullscreen .dock,
+body.pseudo-fullscreen .status,
+body.pseudo-fullscreen .offline,
+html:fullscreen .dock,
+html:-webkit-full-screen .dock {
+  display: none;
+}
+body.pseudo-fullscreen #app,
+html:fullscreen #app,
+html:-webkit-full-screen #app {
+  padding-top: calc(28px + var(--safe-top));
+}
 .offline { text-align: center; color: #ffd27a; }
 
 .settings {
@@ -286,7 +333,7 @@ body[data-theme="vfd"] .seven { filter: drop-shadow(0 0 10px rgba(80,255,200,0.2
 /* LCD */
 body[data-theme="lcd"] { background: #1c2414; --accent: #d7e8a8; }
 body[data-theme="lcd"] #app { background: linear-gradient(#c5d59a, #9aaf6d); margin: 12px; border-radius: 18px; min-height: calc(100dvh - 24px); color: #1b2412; }
-body[data-theme="lcd"] .kicker, body[data-theme="lcd"] h1, body[data-theme="lcd"] .meta, body[data-theme="lcd"] .status, body[data-theme="lcd"] .label { color: #1b2412; }
+body[data-theme="lcd"] .kicker, body[data-theme="lcd"] .meta, body[data-theme="lcd"] .status, body[data-theme="lcd"] .label { color: #1b2412; }
 body[data-theme="lcd"] .dock-btn { color: #f4efe6; }
 .lcd-board .glyph {
   font-family: VT323, monospace;

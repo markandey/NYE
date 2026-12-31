@@ -84,12 +84,45 @@ export class SoundEngine {
   }
 
   flip() {
-    this.noise({ dur: 0.045, gain: 0.16, hp: 1200 });
-    this.tone({ freq: 180, dur: 0.05, type: "triangle", gain: 0.08, slide: -80 });
+    this.noise({ dur: 0.035, gain: 0.2, hp: 900 });
+    this.tone({ freq: 140, dur: 0.07, type: "triangle", gain: 0.12, slide: -70 });
+    this.tone({ freq: 920, dur: 0.03, type: "square", gain: 0.035 });
   }
 
   tick() {
-    this.tone({ freq: 740, dur: 0.06, type: "square", gain: 0.05 });
+    this.tone({ freq: 880, dur: 0.045, type: "triangle", gain: 0.045 });
+    this.noise({ dur: 0.02, gain: 0.04, hp: 1800 });
+  }
+
+  fireworkWhistle() {
+    if (!this.ready()) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(420, t);
+    osc.frequency.exponentialRampToValueAtTime(1400, t + 0.55);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05, t + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    osc.connect(g);
+    g.connect(this.master);
+    osc.start(t);
+    osc.stop(t + 0.62);
+  }
+
+  fireworkBoom() {
+    if (!this.ready()) return;
+    this.noise({ dur: 0.28, gain: 0.22, hp: 80 });
+    this.tone({ freq: 90, dur: 0.32, type: "sine", gain: 0.2, slide: -50 });
+    this.tone({ freq: 180, dur: 0.18, type: "triangle", gain: 0.08, slide: -80 });
+  }
+
+  fireworkCrackle() {
+    if (!this.ready()) return;
+    for (let i = 0; i < 7; i += 1) {
+      setTimeout(() => this.noise({ dur: 0.04, gain: 0.07, hp: 1400 + Math.random() * 1800 }), 80 + i * 55);
+    }
   }
 
   beep(finalBeat = false) {
