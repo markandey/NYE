@@ -1,3 +1,30 @@
-# New repo
+# New Year Countdown
 
-This repo was created by a Cursor cloud agent.
+Offline-capable Progressive Web App countdown clock for New Year's Eve.
+
+The clock counts down to the next 1 January at 00:00:00 in the browser's local time zone, works every year without a hard-coded date, and celebrates after midnight. Themes include split-flap, nixie, neon, 7-segment LED, VFD, retro LCD, minimal, analog, gold champagne, and matrix.
+
+## GitHub Pages
+
+This project is meant to be served from a project site at:
+
+`https://markandey.github.io/NYE/`
+
+Asset paths, the web app manifest `start_url` / `scope`, and the service worker registration are relative, so the same files work at `/` locally and under the `/NYE/` subpath.
+
+On push to `main`, `.github/workflows/pages.yml` runs the unit tests and deploys the static site with GitHub Pages (`build_type: workflow`).
+
+## Local use
+
+```bash
+npm test
+npm start
+```
+
+Then open `http://127.0.0.1:4173/NYE/`.
+
+Sound stays off until you turn it on. Use **Preview** to rehearse the last 15 seconds, the finale, and the celebration.
+
+## Fonts
+
+Self-hosted fonts are licensed under the SIL Open Font License. See `fonts/licenses/`.

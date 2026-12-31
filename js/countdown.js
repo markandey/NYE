@@ -1,0 +1,140 @@
+/** Pure New Year countdown logic. Uses the runtime's local time zone. */
+
+export const DEFAULT_CELEBRATION_MS = 24 * 60 * 60 * 1000;
+export const FINALE_MS = 10 * 1000;
+
+export function startOfLocalYear(year) {
+  return new Date(year, 0, 1, 0, 0, 0, 0);
+}
+
+export function splitRemaining(ms) {
+  const totalSeconds = Math.max(0, Math.floor(Number(ms) / 1000));
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return { days, hours, minutes, seconds, totalSeconds };
+}
+
+export function pad(value, width = 2) {
+  return String(Math.max(0, Math.floor(value))).padStart(width, "0");
+}
+
+export function detectTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Local time";
+  } catch {
+    return "Local time";
+  }
+}
+
+export function formatLocalTime(date, hour12) {
+  return new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: Boolean(hour12),
+  }).format(date);
+}
+
+export function finaleDigit(remainingMs) {
+  if (remainingMs <= 0) return 0;
+  return Math.max(1, Math.ceil(remainingMs / 1000));
+}
+
+/**
+ * @param {Date|number} nowInput
+ * @param {{ celebrationMs?: number }} [options]
+ */
+export function getCountdownState(nowInput, options = {}) {
+  const celebrationMs = Number.isFinite(options.celebrationMs)
+    ? Math.max(0, options.celebrationMs)
+    : DEFAULT_CELEBRATION_MS;
+  const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
+  const t = now.getTime();
+  const year = now.getFullYear();
+  const yearStart = startOfLocalYear(year).getTime();
+  const nextYearStart = startOfLocalYear(year + 1).getTime();
+
+  if (celebrationMs > 0 && t >= yearStart && t < yearStart + celebrationMs) {
+    return {
+      mode: "celebration",
+      nowYear: year,
+      targetYear: year,
+      targetTime: yearStart,
+      remainingMs: 0,
+      celebrationEndsAt: yearStart + celebrationMs,
+      parts: splitRemaining(0),
+      isDecember: false,
+      isNewYearsEve: false,
+      finale: false,
+    };
+  }
+
+  const remainingMs = Math.max(0, nextYearStart - t);
+  const parts = splitRemaining(remainingMs);
+  const isDecember = now.getMonth() === 11;
+  const isNewYearsEve = isDecember && now.getDate() === 31;
+  const finale = remainingMs > 0 && remainingMs <= FINALE_MS;
+
+  let mode = "waiting";
+  if (finale) mode = "finale";
+  else if (isDecember) mode = "nye";
+
+  return {
+    mode,
+    nowYear: year,
+    targetYear: year + 1,
+    targetTime: nextYearStart,
+    remainingMs,
+    celebrationEndsAt: 0,
+    parts,
+    isDecember,
+    isNewYearsEve,
+    finale,
+  };
+}
+
+/** Simulated last-N-seconds preview used by the settings test mode. */
+export function getPreviewState(elapsedMs, options = {}) {
+  const leadMs = options.leadMs ?? 15000;
+  const celebrationMs = options.celebrationMs ?? 12000;
+  const targetYear = options.targetYear ?? new Date().getFullYear() + 1;
+  const remainingMs = leadMs - elapsedMs;
+
+  if (remainingMs > 0) {
+    const finale = remainingMs <= FINALE_MS;
+    return {
+      mode: finale ? "finale" : "nye",
+      preview: true,
+      nowYear: targetYear - 1,
+      targetYear,
+      targetTime: 0,
+      remainingMs,
+      celebrationEndsAt: 0,
+      parts: splitRemaining(remainingMs),
+      isDecember: true,
+      isNewYearsEve: true,
+      finale,
+    };
+  }
+
+  const celebElapsed = elapsedMs - leadMs;
+  if (celebElapsed < celebrationMs) {
+    return {
+      mode: "celebration",
+      preview: true,
+      nowYear: targetYear,
+      targetYear,
+      targetTime: 0,
+      remainingMs: 0,
+      celebrationEndsAt: 0,
+      parts: splitRemaining(0),
+      isDecember: false,
+      isNewYearsEve: false,
+      finale: false,
+    };
+  }
+
+  return null;
+}

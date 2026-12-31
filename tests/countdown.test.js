@@ -1,0 +1,137 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  DEFAULT_CELEBRATION_MS,
+  finaleDigit,
+  getCountdownState,
+  getPreviewState,
+  splitRemaining,
+  startOfLocalYear,
+} from "../js/countdown.js";
+
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
+
+test("start of local year is January 1 midnight", () => {
+  const d = startOfLocalYear(2027);
+  assert.equal(d.getFullYear(), 2027);
+  assert.equal(d.getMonth(), 0);
+  assert.equal(d.getDate(), 1);
+  assert.equal(d.getHours(), 0);
+  assert.equal(d.getMinutes(), 0);
+  assert.equal(d.getSeconds(), 0);
+});
+
+test("splitRemaining breaks a duration into clock parts", () => {
+  const parts = splitRemaining(((1 * 86400) + (2 * 3600) + (3 * 60) + 4) * 1000 + 250);
+  assert.deepEqual(parts, {
+    days: 1,
+    hours: 2,
+    minutes: 3,
+    seconds: 4,
+    totalSeconds: 93784,
+  });
+});
+
+test("December 31 evening counts down to the next January 1", () => {
+  const now = new Date(2026, 11, 31, 22, 15, 0);
+  const state = getCountdownState(now);
+  assert.equal(state.mode, "nye");
+  assert.equal(state.targetYear, 2027);
+  assert.equal(state.isDecember, true);
+  assert.equal(state.isNewYearsEve, true);
+  assert.equal(state.parts.hours, 1);
+  assert.equal(state.parts.minutes, 45);
+  assert.equal(state.parts.seconds, 0);
+  assert.equal(state.targetTime, startOfLocalYear(2027).getTime());
+});
+
+test("last 10 seconds of December 31 enter finale mode", () => {
+  const now = new Date(2026, 11, 31, 23, 59, 51, 200);
+  const state = getCountdownState(now);
+  assert.equal(state.mode, "finale");
+  assert.equal(state.finale, true);
+  assert.equal(state.targetYear, 2027);
+  assert.equal(finaleDigit(state.remainingMs), 9);
+});
+
+test("exactly midnight on January 1 starts the celebration", () => {
+  const now = new Date(2027, 0, 1, 0, 0, 0, 0);
+  const state = getCountdownState(now);
+  assert.equal(state.mode, "celebration");
+  assert.equal(state.targetYear, 2027);
+  assert.equal(state.remainingMs, 0);
+});
+
+test("January 1 afternoon still celebrates with the default duration", () => {
+  const now = new Date(2027, 0, 1, 15, 0, 0);
+  const state = getCountdownState(now);
+  assert.equal(state.mode, "celebration");
+  assert.equal(state.targetYear, 2027);
+});
+
+test("January 2 rolls over to counting toward the following year", () => {
+  const now = new Date(2027, 0, 2, 0, 0, 0);
+  const state = getCountdownState(now, { celebrationMs: DEFAULT_CELEBRATION_MS });
+  assert.equal(state.mode, "waiting");
+  assert.equal(state.targetYear, 2028);
+  assert.equal(state.isDecember, false);
+  assert.ok(state.remainingMs > 300 * DAY);
+});
+
+test("June uses the calm waiting mode and still targets next New Year", () => {
+  const now = new Date(2027, 5, 15, 12, 0, 0);
+  const state = getCountdownState(now);
+  assert.equal(state.mode, "waiting");
+  assert.equal(state.targetYear, 2028);
+  assert.equal(state.isDecember, false);
+});
+
+test("December 1 is NYE season without being New Year's Eve", () => {
+  const now = new Date(2029, 11, 1, 9, 0, 0);
+  const state = getCountdownState(now);
+  assert.equal(state.mode, "nye");
+  assert.equal(state.targetYear, 2030);
+  assert.equal(state.isDecember, true);
+  assert.equal(state.isNewYearsEve, false);
+});
+
+test("year is computed from the current date, including later decades", () => {
+  const now = new Date(2040, 11, 31, 23, 0, 0);
+  const state = getCountdownState(now);
+  assert.equal(state.targetYear, 2041);
+  assert.equal(state.targetTime, startOfLocalYear(2041).getTime());
+});
+
+test("a short celebration duration ends and then counts to the next year", () => {
+  const celebrationMs = HOUR;
+  const during = getCountdownState(new Date(2027, 0, 1, 0, 30, 0), { celebrationMs });
+  assert.equal(during.mode, "celebration");
+  const after = getCountdownState(new Date(2027, 0, 1, 1, 0, 0), { celebrationMs });
+  assert.equal(after.mode, "waiting");
+  assert.equal(after.targetYear, 2028);
+});
+
+test("zero celebration duration skips the party and rolls over immediately", () => {
+  const state = getCountdownState(new Date(2027, 0, 1, 0, 0, 0), { celebrationMs: 0 });
+  assert.equal(state.mode, "waiting");
+  assert.equal(state.targetYear, 2028);
+});
+
+test("preview mode walks the last 15 seconds, then celebration, then ends", () => {
+  const early = getPreviewState(1000, { targetYear: 2027 });
+  assert.equal(early.mode, "nye");
+  assert.equal(early.preview, true);
+  assert.equal(early.parts.seconds, 14);
+
+  const finale = getPreviewState(6000, { targetYear: 2027 });
+  assert.equal(finale.mode, "finale");
+  assert.equal(finaleDigit(finale.remainingMs), 9);
+
+  const party = getPreviewState(16000, { targetYear: 2027, celebrationMs: 12000 });
+  assert.equal(party.mode, "celebration");
+  assert.equal(party.targetYear, 2027);
+
+  const done = getPreviewState(28000, { targetYear: 2027, celebrationMs: 12000 });
+  assert.equal(done, null);
+});

@@ -1,0 +1,10 @@
+{
+  "name": "nye-countdown",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/countdown.test.js",
+    "start": "python3 scripts/serve.py",
+    "build": "node scripts/assemble-site.mjs"
+  }
+}

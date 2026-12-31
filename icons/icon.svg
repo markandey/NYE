@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="NYE countdown">
+  <rect width="512" height="512" rx="96" fill="#07060c"/>
+  <circle cx="256" cy="256" r="188" fill="none" stroke="#e8c478" stroke-width="14"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#ff7828" stroke-width="4" opacity=".7"/>
+  <text x="256" y="292" text-anchor="middle" font-family="Bebas Neue, Arial, sans-serif" font-size="168" fill="#ffecbe">NYE</text>
+</svg>
