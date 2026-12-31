@@ -200,6 +200,7 @@ h1 {
   min-height: 44px;
 }
 .dock-btn.primary { background: #2a2418; border-color: #e8c478; }
+.dock-btn.cocktails-btn { opacity: 0.82; }
 .dock-btn.sound-on { background: #2a2418; border-color: #e8c478; }
 .dock-btn.sound-off { opacity: 0.78; }
 .fs-exit, .fs-hint {
@@ -663,6 +664,245 @@ body.reduced-motion .neon-board {
   color: #f4efe4;
   font-size: 0.92rem;
   pointer-events: none;
+}
+.cocktail-toast { bottom: calc(64px + env(safe-area-inset-bottom)); }
+
+body.cocktails-open { overflow: hidden; }
+body.cocktails-open #app,
+body.cocktails-open #fx,
+body.cocktails-open .fs-exit,
+body.cocktails-open .fs-hint {
+  visibility: hidden;
+}
+.cocktails {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 12;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  padding: calc(10px + var(--safe-top)) 16px calc(10px + var(--safe-bottom));
+  background-color: #07060c;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle at 50% 0%, #3a2a12, #07060c 58%);
+  color: var(--fg);
+}
+.cocktails[hidden] { display: none !important; }
+.cocktail-bar {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+.cocktail-kicker {
+  margin: 0;
+  font-family: Cinzel, serif;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.cocktail-stage {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 8px;
+  -webkit-perspective: 1400px;
+  perspective: 1400px;
+  overflow: auto;
+}
+.cocktail-card {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: stretch;
+  align-items: stretch;
+  min-height: 100%;
+  padding: 12px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 22px;
+  background: #0b0a10;
+  -webkit-transform-style: preserve-3d;
+  transform-style: preserve-3d;
+}
+.drink-art {
+  width: 28%;
+  max-width: 240px;
+  height: auto;
+  margin: 8px 18px 8px 8px;
+  -webkit-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+.cocktail-copy {
+  -webkit-flex: 1 1 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.cocktail-spirit {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.cocktail-copy h2 {
+  margin: 2px 0 4px;
+  font-family: Cinzel, serif;
+  font-size: 48px;
+  line-height: 1.05;
+}
+.cocktail-glass,
+.cocktail-garnish {
+  margin: 0 0 8px;
+  font-size: 22px;
+  color: var(--muted);
+}
+.cocktail-ingredients,
+.cocktail-steps {
+  margin: 0 0 10px;
+  padding: 0 0 0 1.2em;
+}
+.cocktail-ingredients { list-style: none; padding-left: 0; }
+.cocktail-ingredients li {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.cocktail-ingredients strong {
+  margin-left: 16px;
+  font-weight: 500;
+  color: var(--accent);
+  white-space: nowrap;
+  text-align: right;
+}
+.cocktail-steps li {
+  margin: 0 0 6px;
+  font-size: 22px;
+  line-height: 1.3;
+}
+.cocktail-nav {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  margin-top: 8px;
+}
+.cocktail-nav .dock-btn { margin: 0 8px; }
+.cocktail-dots { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.cocktail-dot {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  margin: 0 6px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+}
+.cocktail-dot.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cocktail-hint {
+  margin: 6px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 16px;
+}
+.cocktail-card.flip-right {
+  -webkit-animation: cocktail-flip-right 0.42s ease;
+  animation: cocktail-flip-right 0.42s ease;
+}
+.cocktail-card.flip-left {
+  -webkit-animation: cocktail-flip-left 0.42s ease;
+  animation: cocktail-flip-left 0.42s ease;
+}
+@-webkit-keyframes cocktail-flip-right {
+  0% { -webkit-transform: rotateY(0deg); opacity: 1; }
+  45% { -webkit-transform: rotateY(-88deg); opacity: 0.25; }
+  55% { -webkit-transform: rotateY(88deg); opacity: 0.25; }
+  100% { -webkit-transform: rotateY(0deg); opacity: 1; }
+}
+@keyframes cocktail-flip-right {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  45% { transform: rotateY(-88deg); opacity: 0.25; }
+  55% { transform: rotateY(88deg); opacity: 0.25; }
+  100% { transform: rotateY(0deg); opacity: 1; }
+}
+@-webkit-keyframes cocktail-flip-left {
+  0% { -webkit-transform: rotateY(0deg); opacity: 1; }
+  45% { -webkit-transform: rotateY(88deg); opacity: 0.25; }
+  55% { -webkit-transform: rotateY(-88deg); opacity: 0.25; }
+  100% { -webkit-transform: rotateY(0deg); opacity: 1; }
+}
+@keyframes cocktail-flip-left {
+  0% { transform: rotateY(0deg); opacity: 1; }
+  45% { transform: rotateY(88deg); opacity: 0.25; }
+  55% { transform: rotateY(-88deg); opacity: 0.25; }
+  100% { transform: rotateY(0deg); opacity: 1; }
+}
+body.reduced-motion .cocktail-card.flip-left,
+body.reduced-motion .cocktail-card.flip-right {
+  -webkit-animation: none;
+  animation: none;
+}
+
+@media (max-width: 720px), (max-height: 560px) and (orientation: portrait) {
+  .cocktails { padding: 8px 10px 8px; }
+  .cocktail-stage { margin-top: 6px; }
+  .cocktail-card {
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+    min-height: 0;
+    padding: 8px 10px;
+  }
+  .drink-art {
+    width: 34%;
+    max-width: 148px;
+    margin: 0 0 6px;
+  }
+  .cocktail-copy { width: 100%; }
+  .cocktail-copy h2 { font-size: 36px; text-align: center; margin: 0 0 2px; }
+  .cocktail-spirit, .cocktail-glass, .cocktail-garnish { text-align: center; font-size: 20px; margin-bottom: 6px; }
+  .cocktail-ingredients, .cocktail-steps { margin-bottom: 8px; }
+  .cocktail-ingredients li {
+    font-size: 20px;
+    margin-bottom: 4px;
+    -webkit-flex-wrap: wrap;
+    flex-wrap: wrap;
+  }
+  .cocktail-ingredients strong { margin-left: 8px; }
+  .cocktail-steps li { font-size: 18px; margin-bottom: 4px; }
+  .cocktail-nav { margin-top: 6px; }
+  .cocktail-hint { font-size: 13px; margin-top: 4px; }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .cocktails { padding: 8px 14px 8px; }
+  .cocktail-kicker { font-size: 18px; }
+  .cocktail-stage { margin-top: 4px; }
+  .cocktail-card { padding: 8px 10px; min-height: 0; }
+  .cocktail-copy h2 { font-size: 34px; margin: 0 0 2px; }
+  .cocktail-spirit, .cocktail-glass, .cocktail-garnish { font-size: 18px; margin-bottom: 4px; }
+  .cocktail-ingredients, .cocktail-steps { margin-bottom: 6px; }
+  .cocktail-ingredients li { font-size: 20px; margin-bottom: 3px; }
+  .cocktail-steps li { font-size: 17px; margin-bottom: 3px; }
+  .drink-art { max-width: 150px; margin: 4px 12px 4px 4px; }
+  .cocktail-stage { overflow: hidden; }
+  .cocktail-nav { margin-top: 4px; }
+  .cocktail-hint { display: none; }
 }
 
 @media (min-width: 900px) {

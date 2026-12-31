@@ -15,8 +15,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.11" />
-    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.11" />
+    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.12" />
+    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.12" />
     <script>
       (function () {
         var p = location.pathname;
@@ -61,6 +61,7 @@
         <button type="button" id="btn-preview" class="dock-btn">Preview</button>
         <button type="button" id="btn-fullscreen" class="dock-btn">Full screen</button>
         <button type="button" id="btn-settings" class="dock-btn primary">Settings</button>
+        <button type="button" id="btn-cocktails" class="dock-btn cocktails-btn">Cocktails</button>
         <button type="button" id="btn-install" class="dock-btn" hidden>Install</button>
       </nav>
     </div>
@@ -136,9 +137,26 @@
       </div>
     </aside>
 
-    <div id="update-toast" class="update-toast" hidden role="status">Updated — reloading</div>
+    <div id="cocktails" class="cocktails" hidden role="dialog" aria-modal="true" aria-labelledby="cocktail-title">
+      <div class="cocktail-bar">
+        <p id="cocktail-kicker" class="cocktail-kicker">Party recipes</p>
+        <button type="button" id="btn-close-cocktails" class="icon-btn">Back to countdown</button>
+      </div>
+      <div class="cocktail-stage" id="cocktail-stage">
+        <article class="cocktail-card" id="cocktail-card" aria-live="polite"></article>
+      </div>
+      <div class="cocktail-nav">
+        <button type="button" id="btn-cocktail-prev" class="dock-btn">Previous</button>
+        <div id="cocktail-dots" class="cocktail-dots" role="tablist" aria-label="Cocktail pages"></div>
+        <button type="button" id="btn-cocktail-next" class="dock-btn">Next</button>
+      </div>
+      <p class="cocktail-hint">Swipe, or use left and right, to turn the page.</p>
+    </div>
 
-    <script src="./js/polyfills.js?v=2026.12.31.11"></script>
+    <div id="update-toast" class="update-toast" hidden role="status">Updated — reloading</div>
+    <div id="cocktail-toast" class="update-toast cocktail-toast" hidden role="status">Final countdown — back to the clock</div>
+
+    <script src="./js/polyfills.js?v=2026.12.31.12"></script>
     <script>
       (function () {
         var started = Date.now();
@@ -205,7 +223,7 @@
         }, 250);
       })();
     </script>
-    <script src="./js/version.js?v=2026.12.31.11"></script>
-    <script src="./js/app.bundle.js?v=2026.12.31.11"></script>
+    <script src="./js/version.js?v=2026.12.31.12"></script>
+    <script src="./js/app.bundle.js?v=2026.12.31.12"></script>
   </body>
 </html>

@@ -7,11 +7,12 @@ import {
   normalizeFinaleMs,
   pad,
   previewLeadMs,
-} from "./countdown.js?v=2026.12.31.11";
-import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.11";
-import { SoundEngine } from "./audio.js?v=2026.12.31.11";
-import { CelebrationFX } from "./celebration.js?v=2026.12.31.11";
-import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.11";
+} from "./countdown.js?v=2026.12.31.12";
+import { loadSettings, prefersReducedMotion, saveSettings } from "./settings.js?v=2026.12.31.12";
+import { SoundEngine } from "./audio.js?v=2026.12.31.12";
+import { CelebrationFX } from "./celebration.js?v=2026.12.31.12";
+import { THEMES, createTheme, themeById } from "./themes.js?v=2026.12.31.12";
+import { COCKTAILS, renderCocktailCard } from "./cocktails.js?v=2026.12.31.12";
 
 const PREVIEW_CELEB_MS = 12000;
 
@@ -52,6 +53,12 @@ let latestState = null;
 let pendingUpdateReload = false;
 let updateReloadStarted = false;
 let swRegistration = null;
+let cocktailIndex = 0;
+let cocktailFlipTimer = 0;
+let cocktailToastTimer = 0;
+let cocktailTouchX = 0;
+let cocktailTouchY = 0;
+let cocktailHashReady = false;
 
 const APP_VERSION = window.APP_VERSION || "dev";
 const APP_BUILD = window.APP_BUILD || APP_VERSION;
@@ -438,12 +445,12 @@ function fullscreenActive() {
 function scheduleControlsHide() {
   if (idleTimer) window.clearTimeout(idleTimer);
   idleTimer = 0;
-  if (!fullscreenActive() || isSettingsOpen()) {
+  if (!fullscreenActive() || isSettingsOpen() || isCocktailsOpen()) {
     document.body.classList.remove("controls-idle");
     return;
   }
   idleTimer = window.setTimeout(() => {
-    if (!fullscreenActive() || isSettingsOpen()) return;
+    if (!fullscreenActive() || isSettingsOpen() || isCocktailsOpen()) return;
     document.body.classList.add("controls-idle");
     fitStage(true);
   }, 3500);
@@ -526,6 +533,12 @@ function frame(ts) {
     onSecondBoundary(state);
   } catch (error) {
     console.warn("Second boundary failed", error);
+  }
+
+  try {
+    maybeReturnFromCocktails(state);
+  } catch (error) {
+    console.warn("Cocktail finale return failed", error);
   }
 
   try {
@@ -631,7 +644,9 @@ function bindSettings() {
     previewStarted = performance.now();
     lastMode = "";
     closeSettings();
+    closeCocktails();
   });
+  bindCocktails();
   bindRemoteKeys();
   document.getElementById("btn-fullscreen").addEventListener("click", () => {
     toggleFullscreen();
@@ -831,6 +846,195 @@ function isSettingsOpen() {
   return !els.settings.hidden;
 }
 
+function isCocktailsOpen() {
+  const panel = document.getElementById("cocktails");
+  return Boolean(panel && !panel.hidden);
+}
+
+function cocktailHashOpen() {
+  return location.hash === "#cocktails";
+}
+
+function setCocktailHash(open) {
+  const base = location.pathname + location.search;
+  const next = open ? `${base}#cocktails` : base;
+  try {
+    if (open && location.hash !== "#cocktails") history.replaceState(null, "", next);
+    if (!open && location.hash === "#cocktails") history.replaceState(null, "", next);
+  } catch (error) {
+    if (open) location.hash = "cocktails";
+    else if (location.hash === "#cocktails") location.hash = "";
+  }
+}
+
+function showCocktailToast(text) {
+  const toast = document.getElementById("cocktail-toast");
+  if (!toast) return;
+  toast.textContent = text;
+  toast.hidden = false;
+  if (cocktailToastTimer) window.clearTimeout(cocktailToastTimer);
+  cocktailToastTimer = window.setTimeout(() => {
+    toast.hidden = true;
+    cocktailToastTimer = 0;
+  }, 3600);
+}
+
+function finaleBlocksCocktails(state) {
+  if (!state) return false;
+  return state.mode === "finale";
+}
+
+function paintCocktailDots() {
+  const dots = document.getElementById("cocktail-dots");
+  if (!dots) return;
+  if (!dots.childNodes.length) {
+    COCKTAILS.forEach((item, index) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cocktail-dot";
+      btn.setAttribute("aria-label", item.name);
+      btn.addEventListener("click", () => {
+        showCocktail(index, index > cocktailIndex ? 1 : -1);
+      });
+      dots.appendChild(btn);
+    });
+  }
+  Array.prototype.forEach.call(dots.children, (btn, index) => {
+    const on = index === cocktailIndex;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-current", on ? "true" : "false");
+  });
+}
+
+function paintCocktailCard() {
+  const card = document.getElementById("cocktail-card");
+  if (!card) return;
+  card.innerHTML = renderCocktailCard(COCKTAILS[cocktailIndex]);
+  paintCocktailDots();
+}
+
+function showCocktail(index, direction) {
+  const count = COCKTAILS.length;
+  const next = ((index % count) + count) % count;
+  const card = document.getElementById("cocktail-card");
+  if (!card) return;
+  if (cocktailFlipTimer) {
+    window.clearTimeout(cocktailFlipTimer);
+    cocktailFlipTimer = 0;
+    card.classList.remove("flip-left", "flip-right");
+  }
+  if (!direction || reduced() || next === cocktailIndex) {
+    cocktailIndex = next;
+    paintCocktailCard();
+    return;
+  }
+  const klass = direction > 0 ? "flip-right" : "flip-left";
+  card.classList.remove("flip-left", "flip-right");
+  void card.offsetWidth;
+  card.classList.add(klass);
+  cocktailFlipTimer = window.setTimeout(() => {
+    cocktailIndex = next;
+    paintCocktailCard();
+    cocktailFlipTimer = window.setTimeout(() => {
+      card.classList.remove("flip-left", "flip-right");
+      cocktailFlipTimer = 0;
+    }, 220);
+  }, 180);
+}
+
+function openCocktails(fromHash) {
+  if (finaleBlocksCocktails(latestState)) {
+    showCocktailToast("Final countdown — recipes wait until after midnight");
+    if (cocktailHashOpen()) setCocktailHash(false);
+    return;
+  }
+  closeSettings();
+  const panel = document.getElementById("cocktails");
+  if (!panel) return;
+  panel.hidden = false;
+  document.body.classList.add("cocktails-open");
+  paintCocktailCard();
+  setCocktailHash(true);
+  const close = document.getElementById("btn-close-cocktails");
+  if (close) {
+    close.focus();
+    scrollFocusedIntoView(close);
+  }
+  revealControls();
+}
+
+function closeCocktails(fromHash) {
+  const panel = document.getElementById("cocktails");
+  if (!panel || panel.hidden) {
+    if (!fromHash) setCocktailHash(false);
+    return;
+  }
+  panel.hidden = true;
+  document.body.classList.remove("cocktails-open");
+  if (!fromHash) setCocktailHash(false);
+  const opener = document.getElementById("btn-cocktails");
+  if (opener) opener.focus();
+}
+
+function maybeReturnFromCocktails(state) {
+  if (!cocktailHashReady) {
+    cocktailHashReady = true;
+    if (cocktailHashOpen()) openCocktails(true);
+  }
+  if (!isCocktailsOpen()) return;
+  if (!state) return;
+  if (state.mode !== "finale" && !(state.preview && state.mode === "celebration")) return;
+  closeCocktails();
+  showCocktailToast("Final countdown — back to the clock");
+}
+
+function bindCocktails() {
+  const openBtn = document.getElementById("btn-cocktails");
+  const closeBtn = document.getElementById("btn-close-cocktails");
+  const prevBtn = document.getElementById("btn-cocktail-prev");
+  const nextBtn = document.getElementById("btn-cocktail-next");
+  const stage = document.getElementById("cocktail-stage");
+  if (openBtn) {
+    openBtn.addEventListener("click", () => {
+      if (isCocktailsOpen()) closeCocktails();
+      else openCocktails();
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener("click", () => closeCocktails());
+  if (prevBtn) prevBtn.addEventListener("click", () => showCocktail(cocktailIndex - 1, -1));
+  if (nextBtn) nextBtn.addEventListener("click", () => showCocktail(cocktailIndex + 1, 1));
+  if (stage) {
+    stage.addEventListener(
+      "touchstart",
+      (event) => {
+        const touch = event.changedTouches && event.changedTouches[0];
+        if (!touch) return;
+        cocktailTouchX = touch.clientX;
+        cocktailTouchY = touch.clientY;
+      },
+      false
+    );
+    stage.addEventListener(
+      "touchend",
+      (event) => {
+        const touch = event.changedTouches && event.changedTouches[0];
+        if (!touch) return;
+        const dx = touch.clientX - cocktailTouchX;
+        const dy = touch.clientY - cocktailTouchY;
+        if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy)) return;
+        if (dx < 0) showCocktail(cocktailIndex + 1, 1);
+        else showCocktail(cocktailIndex - 1, -1);
+      },
+      false
+    );
+  }
+  window.addEventListener("hashchange", () => {
+    if (cocktailHashOpen()) openCocktails(true);
+    else if (isCocktailsOpen()) closeCocktails(true);
+  });
+  paintCocktailDots();
+}
+
 function focusableIn(root) {
   return Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), (el) => {
     if (el.closest("[hidden]")) return false;
@@ -869,6 +1073,7 @@ function fitSettingsPanel() {
 }
 
 function openSettings() {
+  closeCocktails();
   els.settings.hidden = false;
   fitSettingsPanel();
   const close = document.getElementById("btn-close-settings");
@@ -884,7 +1089,11 @@ function closeSettings() {
 }
 
 function moveFocusSpatial(direction) {
-  const root = isSettingsOpen() ? els.settings : document.getElementById("app");
+  const root = isCocktailsOpen()
+    ? document.getElementById("cocktails")
+    : isSettingsOpen()
+      ? els.settings
+      : document.getElementById("app");
   const items = focusableIn(root);
   if (!items.length) return;
   const active = document.activeElement;
@@ -952,20 +1161,53 @@ function isBackKey(event) {
   );
 }
 
+function trapCocktailsFocus(event) {
+  if (!isCocktailsOpen() || event.key !== "Tab") return;
+  const panel = document.getElementById("cocktails");
+  const items = focusableIn(panel);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+    scrollFocusedIntoView(last);
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+    scrollFocusedIntoView(first);
+  } else if (!panel.contains(document.activeElement)) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function bindRemoteKeys() {
   document.addEventListener("keydown", (event) => {
+    if (isBackKey(event) && isCocktailsOpen()) {
+      event.preventDefault();
+      closeCocktails();
+      return;
+    }
     if (isBackKey(event) && isSettingsOpen()) {
       event.preventDefault();
       closeSettings();
       return;
     }
     trapSettingsFocus(event);
+    trapCocktailsFocus(event);
 
     const active = document.activeElement;
     const tag = active && active.tagName;
     const type = active && active.type;
     const arrow = event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowRight";
     if (arrow) {
+      if (isCocktailsOpen() && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        event.preventDefault();
+        if (event.key === "ArrowLeft") showCocktail(cocktailIndex - 1, -1);
+        else showCocktail(cocktailIndex + 1, 1);
+        return;
+      }
       if (type === "range" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
       if ((type === "text" || type === "search" || tag === "TEXTAREA") && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
       if (tag === "SELECT" && (event.key === "ArrowUp" || event.key === "ArrowDown")) return;
@@ -983,6 +1225,14 @@ function bindRemoteKeys() {
   });
 
   document.addEventListener("focusin", (event) => {
+    if (isCocktailsOpen()) {
+      const panel = document.getElementById("cocktails");
+      if (panel && !panel.contains(event.target)) {
+        const close = document.getElementById("btn-close-cocktails");
+        if (close) close.focus();
+      }
+      return;
+    }
     if (!isSettingsOpen()) return;
     if (!els.settings.contains(event.target)) {
       const close = document.getElementById("btn-close-settings");

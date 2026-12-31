@@ -1,4 +1,4 @@
-import { pad } from "./countdown.js?v=2026.12.31.11";
+import { pad } from "./countdown.js?v=2026.12.31.12";
 
 export const THEMES = [
   { id: "flip", name: "Split-flap", blurb: "Airport board with mechanical flips" },

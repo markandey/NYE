@@ -989,6 +989,104 @@
     return THEMES.find((theme2) => theme2.id === id) || THEMES[0];
   }
 
+  // js/cocktails.js
+  var COCKTAILS = [
+    {
+      id: "mojito",
+      name: "Mojito",
+      spirit: "White rum",
+      glass: "Highball glass",
+      garnish: "Mint sprig and lime slice",
+      ingredients: [
+        { item: "White rum", oz: "1\xBD oz", ml: "45 ml" },
+        { item: "Fresh lime juice", oz: "\xBE oz", ml: "20 ml" },
+        { item: "Mint leaves", oz: "6 leaves", ml: "6 leaves" },
+        { item: "White cane sugar", oz: "2 tsp", ml: "2 tsp" },
+        { item: "Soda water", oz: "to top", ml: "to top" }
+      ],
+      steps: [
+        "Gently muddle the mint with the sugar and lime juice in the glass.",
+        "Fill the glass with cracked ice and pour in the rum.",
+        "Top with soda water and stir lightly from the bottom.",
+        "Garnish with a mint sprig and a lime slice."
+      ]
+    },
+    {
+      id: "martini",
+      name: "Vodka Martini",
+      spirit: "Vodka",
+      glass: "Martini glass",
+      garnish: "Green olive or lemon twist",
+      ingredients: [
+        { item: "Vodka", oz: "2 oz", ml: "60 ml" },
+        { item: "Dry vermouth", oz: "\u2153 oz", ml: "10 ml" }
+      ],
+      steps: [
+        "Fill a mixing glass with ice.",
+        "Add the vodka and dry vermouth and stir until well chilled.",
+        "Strain into a chilled martini glass.",
+        "Garnish with a green olive or a lemon twist."
+      ]
+    },
+    {
+      id: "cosmo",
+      name: "Cosmopolitan",
+      spirit: "Vodka",
+      glass: "Cocktail glass",
+      garnish: "Flamed orange zest",
+      ingredients: [
+        { item: "Vodka", oz: "1\u2153 oz", ml: "40 ml" },
+        { item: "Cointreau", oz: "\xBD oz", ml: "15 ml" },
+        { item: "Fresh lime juice", oz: "\xBD oz", ml: "15 ml" },
+        { item: "Cranberry juice", oz: "1 oz", ml: "30 ml" }
+      ],
+      steps: [
+        "Add all ingredients to a shaker with ice.",
+        "Shake hard until the shaker is frosted.",
+        "Strain into a chilled cocktail glass.",
+        "Garnish with a flamed orange zest."
+      ]
+    },
+    {
+      id: "daiquiri",
+      name: "Daiquiri",
+      spirit: "White rum",
+      glass: "Cocktail glass",
+      garnish: "Lime wheel",
+      ingredients: [
+        { item: "White rum", oz: "2 oz", ml: "60 ml" },
+        { item: "Fresh lime juice", oz: "\xBE oz", ml: "20 ml" },
+        { item: "Superfine sugar", oz: "2 tsp", ml: "2 tsp" }
+      ],
+      steps: [
+        "Add the rum, lime juice, and sugar to a shaker with ice.",
+        "Shake until well chilled.",
+        "Strain into a chilled cocktail glass.",
+        "Garnish with a lime wheel."
+      ]
+    }
+  ];
+  function glassArt(kind) {
+    if (kind === "mojito") {
+      return '<svg class="drink-art" viewBox="0 0 180 220" aria-hidden="true">\n      <ellipse cx="90" cy="198" rx="46" ry="8" fill="rgba(0,0,0,0.28)"/>\n      <path d="M52 42 h76 l-8 146 h-60 z" fill="rgba(255,255,255,0.08)" stroke="#e8f6d8" stroke-width="3"/>\n      <path d="M58 78 h64 l-6 104 h-52 z" fill="#d7f0b0" opacity="0.85"/>\n      <path d="M62 70 h56" stroke="#f4ffe8" stroke-width="3"/>\n      <circle cx="78" cy="108" r="7" fill="#f7fff2" opacity="0.7"/>\n      <circle cx="104" cy="128" r="5" fill="#f7fff2" opacity="0.55"/>\n      <path d="M108 36 c10 -18 28 -16 30 -2 c-12 2 -20 10 -22 22" fill="#3f9a45"/>\n      <path d="M96 48 c-8 -16 -24 -14 -26 -2 c10 2 18 10 20 20" fill="#2f7d38"/>\n      <circle cx="128" cy="58" r="12" fill="#d6ef7a" stroke="#8fbf3a" stroke-width="2"/>\n    </svg>';
+    }
+    if (kind === "martini") {
+      return '<svg class="drink-art" viewBox="0 0 180 220" aria-hidden="true">\n      <ellipse cx="90" cy="200" rx="40" ry="7" fill="rgba(0,0,0,0.28)"/>\n      <path d="M38 48 L90 118 L142 48 Z" fill="rgba(230,240,255,0.16)" stroke="#f4efe6" stroke-width="3"/>\n      <path d="M52 58 L90 108 L128 58 Z" fill="#e7eef8" opacity="0.9"/>\n      <path d="M90 118 v62" stroke="#f4efe6" stroke-width="3"/>\n      <path d="M62 184 h56" stroke="#f4efe6" stroke-width="3"/>\n      <circle cx="104" cy="78" r="8" fill="#6f8f3a"/>\n      <path d="M104 70 v-16" stroke="#d7c48a" stroke-width="2"/>\n    </svg>';
+    }
+    if (kind === "cosmo") {
+      return '<svg class="drink-art" viewBox="0 0 180 220" aria-hidden="true">\n      <ellipse cx="90" cy="200" rx="40" ry="7" fill="rgba(0,0,0,0.28)"/>\n      <path d="M40 52 L90 116 L140 52 Z" fill="rgba(255,180,200,0.16)" stroke="#ffd0dc" stroke-width="3"/>\n      <path d="M54 62 L90 106 L126 62 Z" fill="#e24b78" opacity="0.92"/>\n      <path d="M90 116 v64" stroke="#ffd0dc" stroke-width="3"/>\n      <path d="M62 184 h56" stroke="#ffd0dc" stroke-width="3"/>\n      <path d="M118 46 c16 2 22 16 12 26" fill="none" stroke="#f0a03a" stroke-width="4"/>\n    </svg>';
+    }
+    return '<svg class="drink-art" viewBox="0 0 180 220" aria-hidden="true">\n    <ellipse cx="90" cy="200" rx="40" ry="7" fill="rgba(0,0,0,0.28)"/>\n    <path d="M42 54 L90 116 L138 54 Z" fill="rgba(255,244,210,0.14)" stroke="#f3e2b0" stroke-width="3"/>\n    <path d="M56 64 L90 106 L124 64 Z" fill="#f0e2b0" opacity="0.95"/>\n    <path d="M90 116 v64" stroke="#f3e2b0" stroke-width="3"/>\n    <path d="M62 184 h56" stroke="#f3e2b0" stroke-width="3"/>\n    <circle cx="124" cy="58" r="13" fill="#e7f08a" stroke="#b7c84a" stroke-width="2"/>\n    <path d="M124 46 v24 M112 58 h24" stroke="#f7ffe0" stroke-width="1.5"/>\n  </svg>';
+  }
+  function renderCocktailCard(cocktail) {
+    const ingredients = cocktail.ingredients.map((row) => {
+      const measure = row.oz === row.ml ? row.oz : "".concat(row.oz, " \xB7 ").concat(row.ml);
+      return "<li><span>".concat(row.item, "</span><strong>").concat(measure, "</strong></li>");
+    }).join("");
+    const steps = cocktail.steps.map((step) => "<li>".concat(step, "</li>")).join("");
+    return "".concat(glassArt(cocktail.id), '\n    <div class="cocktail-copy">\n      <p class="cocktail-spirit">').concat(cocktail.spirit, '</p>\n      <h2 id="cocktail-title">').concat(cocktail.name, '</h2>\n      <p class="cocktail-glass">').concat(cocktail.glass, '</p>\n      <ul class="cocktail-ingredients">').concat(ingredients, '</ul>\n      <ol class="cocktail-steps">').concat(steps, '</ol>\n      <p class="cocktail-garnish">Garnish: ').concat(cocktail.garnish, "</p>\n    </div>");
+  }
+
   // js/app.js
   var PREVIEW_CELEB_MS = 12e3;
   var els = {
@@ -1027,6 +1125,12 @@
   var pendingUpdateReload = false;
   var updateReloadStarted = false;
   var swRegistration = null;
+  var cocktailIndex = 0;
+  var cocktailFlipTimer = 0;
+  var cocktailToastTimer = 0;
+  var cocktailTouchX = 0;
+  var cocktailTouchY = 0;
+  var cocktailHashReady = false;
   var APP_VERSION = window.APP_VERSION || "dev";
   var APP_BUILD = window.APP_BUILD || APP_VERSION;
   var UPDATE_CHECK_MS = 15 * 60 * 1e3;
@@ -1378,12 +1482,12 @@
   function scheduleControlsHide() {
     if (idleTimer) window.clearTimeout(idleTimer);
     idleTimer = 0;
-    if (!fullscreenActive() || isSettingsOpen()) {
+    if (!fullscreenActive() || isSettingsOpen() || isCocktailsOpen()) {
       document.body.classList.remove("controls-idle");
       return;
     }
     idleTimer = window.setTimeout(() => {
-      if (!fullscreenActive() || isSettingsOpen()) return;
+      if (!fullscreenActive() || isSettingsOpen() || isCocktailsOpen()) return;
       document.body.classList.add("controls-idle");
       fitStage(true);
     }, 3500);
@@ -1460,6 +1564,11 @@
       onSecondBoundary(state);
     } catch (error) {
       console.warn("Second boundary failed", error);
+    }
+    try {
+      maybeReturnFromCocktails(state);
+    } catch (error) {
+      console.warn("Cocktail finale return failed", error);
     }
     try {
       maybeApplyPendingUpdate();
@@ -1552,7 +1661,9 @@
       previewStarted = performance.now();
       lastMode = "";
       closeSettings();
+      closeCocktails();
     });
+    bindCocktails();
     bindRemoteKeys();
     document.getElementById("btn-fullscreen").addEventListener("click", () => {
       toggleFullscreen();
@@ -1737,6 +1848,183 @@
   function isSettingsOpen() {
     return !els.settings.hidden;
   }
+  function isCocktailsOpen() {
+    const panel = document.getElementById("cocktails");
+    return Boolean(panel && !panel.hidden);
+  }
+  function cocktailHashOpen() {
+    return location.hash === "#cocktails";
+  }
+  function setCocktailHash(open) {
+    const base = location.pathname + location.search;
+    const next = open ? "".concat(base, "#cocktails") : base;
+    try {
+      if (open && location.hash !== "#cocktails") history.replaceState(null, "", next);
+      if (!open && location.hash === "#cocktails") history.replaceState(null, "", next);
+    } catch (error) {
+      if (open) location.hash = "cocktails";
+      else if (location.hash === "#cocktails") location.hash = "";
+    }
+  }
+  function showCocktailToast(text) {
+    const toast = document.getElementById("cocktail-toast");
+    if (!toast) return;
+    toast.textContent = text;
+    toast.hidden = false;
+    if (cocktailToastTimer) window.clearTimeout(cocktailToastTimer);
+    cocktailToastTimer = window.setTimeout(() => {
+      toast.hidden = true;
+      cocktailToastTimer = 0;
+    }, 3600);
+  }
+  function finaleBlocksCocktails(state) {
+    if (!state) return false;
+    return state.mode === "finale";
+  }
+  function paintCocktailDots() {
+    const dots = document.getElementById("cocktail-dots");
+    if (!dots) return;
+    if (!dots.childNodes.length) {
+      COCKTAILS.forEach((item, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cocktail-dot";
+        btn.setAttribute("aria-label", item.name);
+        btn.addEventListener("click", () => {
+          showCocktail(index, index > cocktailIndex ? 1 : -1);
+        });
+        dots.appendChild(btn);
+      });
+    }
+    Array.prototype.forEach.call(dots.children, (btn, index) => {
+      const on = index === cocktailIndex;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-current", on ? "true" : "false");
+    });
+  }
+  function paintCocktailCard() {
+    const card = document.getElementById("cocktail-card");
+    if (!card) return;
+    card.innerHTML = renderCocktailCard(COCKTAILS[cocktailIndex]);
+    paintCocktailDots();
+  }
+  function showCocktail(index, direction) {
+    const count = COCKTAILS.length;
+    const next = (index % count + count) % count;
+    const card = document.getElementById("cocktail-card");
+    if (!card) return;
+    if (cocktailFlipTimer) {
+      window.clearTimeout(cocktailFlipTimer);
+      cocktailFlipTimer = 0;
+      card.classList.remove("flip-left", "flip-right");
+    }
+    if (!direction || reduced() || next === cocktailIndex) {
+      cocktailIndex = next;
+      paintCocktailCard();
+      return;
+    }
+    const klass = direction > 0 ? "flip-right" : "flip-left";
+    card.classList.remove("flip-left", "flip-right");
+    void card.offsetWidth;
+    card.classList.add(klass);
+    cocktailFlipTimer = window.setTimeout(() => {
+      cocktailIndex = next;
+      paintCocktailCard();
+      cocktailFlipTimer = window.setTimeout(() => {
+        card.classList.remove("flip-left", "flip-right");
+        cocktailFlipTimer = 0;
+      }, 220);
+    }, 180);
+  }
+  function openCocktails(fromHash) {
+    if (finaleBlocksCocktails(latestState)) {
+      showCocktailToast("Final countdown \u2014 recipes wait until after midnight");
+      if (cocktailHashOpen()) setCocktailHash(false);
+      return;
+    }
+    closeSettings();
+    const panel = document.getElementById("cocktails");
+    if (!panel) return;
+    panel.hidden = false;
+    document.body.classList.add("cocktails-open");
+    paintCocktailCard();
+    setCocktailHash(true);
+    const close = document.getElementById("btn-close-cocktails");
+    if (close) {
+      close.focus();
+      scrollFocusedIntoView(close);
+    }
+    revealControls();
+  }
+  function closeCocktails(fromHash) {
+    const panel = document.getElementById("cocktails");
+    if (!panel || panel.hidden) {
+      if (!fromHash) setCocktailHash(false);
+      return;
+    }
+    panel.hidden = true;
+    document.body.classList.remove("cocktails-open");
+    if (!fromHash) setCocktailHash(false);
+    const opener = document.getElementById("btn-cocktails");
+    if (opener) opener.focus();
+  }
+  function maybeReturnFromCocktails(state) {
+    if (!cocktailHashReady) {
+      cocktailHashReady = true;
+      if (cocktailHashOpen()) openCocktails(true);
+    }
+    if (!isCocktailsOpen()) return;
+    if (!state) return;
+    if (state.mode !== "finale" && !(state.preview && state.mode === "celebration")) return;
+    closeCocktails();
+    showCocktailToast("Final countdown \u2014 back to the clock");
+  }
+  function bindCocktails() {
+    const openBtn = document.getElementById("btn-cocktails");
+    const closeBtn = document.getElementById("btn-close-cocktails");
+    const prevBtn = document.getElementById("btn-cocktail-prev");
+    const nextBtn = document.getElementById("btn-cocktail-next");
+    const stage = document.getElementById("cocktail-stage");
+    if (openBtn) {
+      openBtn.addEventListener("click", () => {
+        if (isCocktailsOpen()) closeCocktails();
+        else openCocktails();
+      });
+    }
+    if (closeBtn) closeBtn.addEventListener("click", () => closeCocktails());
+    if (prevBtn) prevBtn.addEventListener("click", () => showCocktail(cocktailIndex - 1, -1));
+    if (nextBtn) nextBtn.addEventListener("click", () => showCocktail(cocktailIndex + 1, 1));
+    if (stage) {
+      stage.addEventListener(
+        "touchstart",
+        (event) => {
+          const touch = event.changedTouches && event.changedTouches[0];
+          if (!touch) return;
+          cocktailTouchX = touch.clientX;
+          cocktailTouchY = touch.clientY;
+        },
+        false
+      );
+      stage.addEventListener(
+        "touchend",
+        (event) => {
+          const touch = event.changedTouches && event.changedTouches[0];
+          if (!touch) return;
+          const dx = touch.clientX - cocktailTouchX;
+          const dy = touch.clientY - cocktailTouchY;
+          if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy)) return;
+          if (dx < 0) showCocktail(cocktailIndex + 1, 1);
+          else showCocktail(cocktailIndex - 1, -1);
+        },
+        false
+      );
+    }
+    window.addEventListener("hashchange", () => {
+      if (cocktailHashOpen()) openCocktails(true);
+      else if (isCocktailsOpen()) closeCocktails(true);
+    });
+    paintCocktailDots();
+  }
   function focusableIn(root) {
     return Array.prototype.filter.call(root.querySelectorAll(FOCUSABLE), (el) => {
       if (el.closest("[hidden]")) return false;
@@ -1771,6 +2059,7 @@
     card.scrollTop = 0;
   }
   function openSettings() {
+    closeCocktails();
     els.settings.hidden = false;
     fitSettingsPanel();
     const close = document.getElementById("btn-close-settings");
@@ -1784,7 +2073,7 @@
     if (opener) opener.focus();
   }
   function moveFocusSpatial(direction) {
-    const root = isSettingsOpen() ? els.settings : document.getElementById("app");
+    const root = isCocktailsOpen() ? document.getElementById("cocktails") : isSettingsOpen() ? els.settings : document.getElementById("app");
     const items = focusableIn(root);
     if (!items.length) return;
     const active = document.activeElement;
@@ -1842,19 +2131,51 @@
   function isBackKey(event) {
     return event.key === "Escape" || event.key === "Esc" || event.key === "GoBack" || event.key === "BrowserBack" || event.keyCode === 4 || event.keyCode === 461;
   }
+  function trapCocktailsFocus(event) {
+    if (!isCocktailsOpen() || event.key !== "Tab") return;
+    const panel = document.getElementById("cocktails");
+    const items = focusableIn(panel);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+      scrollFocusedIntoView(last);
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+      scrollFocusedIntoView(first);
+    } else if (!panel.contains(document.activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
   function bindRemoteKeys() {
     document.addEventListener("keydown", (event) => {
+      if (isBackKey(event) && isCocktailsOpen()) {
+        event.preventDefault();
+        closeCocktails();
+        return;
+      }
       if (isBackKey(event) && isSettingsOpen()) {
         event.preventDefault();
         closeSettings();
         return;
       }
       trapSettingsFocus(event);
+      trapCocktailsFocus(event);
       const active = document.activeElement;
       const tag = active && active.tagName;
       const type = active && active.type;
       const arrow = event.key === "ArrowUp" || event.key === "ArrowDown" || event.key === "ArrowLeft" || event.key === "ArrowRight";
       if (arrow) {
+        if (isCocktailsOpen() && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+          event.preventDefault();
+          if (event.key === "ArrowLeft") showCocktail(cocktailIndex - 1, -1);
+          else showCocktail(cocktailIndex + 1, 1);
+          return;
+        }
         if (type === "range" && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
         if ((type === "text" || type === "search" || tag === "TEXTAREA") && (event.key === "ArrowLeft" || event.key === "ArrowRight")) return;
         if (tag === "SELECT" && (event.key === "ArrowUp" || event.key === "ArrowDown")) return;
@@ -1870,6 +2191,14 @@
       }
     });
     document.addEventListener("focusin", (event) => {
+      if (isCocktailsOpen()) {
+        const panel = document.getElementById("cocktails");
+        if (panel && !panel.contains(event.target)) {
+          const close = document.getElementById("btn-close-cocktails");
+          if (close) close.focus();
+        }
+        return;
+      }
       if (!isSettingsOpen()) return;
       if (!els.settings.contains(event.target)) {
         const close = document.getElementById("btn-close-settings");

@@ -21,6 +21,7 @@ const ASSETS = [
   "./js/audio.js",
   "./js/celebration.js",
   "./js/themes.js",
+  "./js/cocktails.js",
   "./fonts/bebas-neue-latin.woff2",
   "./fonts/bebas-neue-latin-ext.woff2",
   "./fonts/cinzel-latin.woff2",

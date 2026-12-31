@@ -135,6 +135,39 @@ test("year is computed from the current date, including later decades", () => {
   assert.equal(state.targetTime, startOfLocalYear(2041).getTime());
 });
 
+test("cocktail viewer lists four vodka and rum classics", async () => {
+  const { COCKTAILS, renderCocktailCard } = await import("../js/cocktails.js");
+  assert.equal(COCKTAILS.length, 4);
+  assert.deepEqual(
+    COCKTAILS.map((item) => item.name),
+    ["Mojito", "Vodka Martini", "Cosmopolitan", "Daiquiri"]
+  );
+  assert.deepEqual(
+    COCKTAILS.map((item) => item.spirit),
+    ["White rum", "Vodka", "Vodka", "White rum"]
+  );
+  COCKTAILS.forEach((item) => {
+    assert.ok(item.glass);
+    assert.ok(item.garnish);
+    assert.ok(item.ingredients.length >= 2);
+    assert.ok(item.steps.length >= 3);
+    item.ingredients.forEach((row) => {
+      assert.ok(row.oz);
+      assert.ok(row.ml);
+    });
+    const html = renderCocktailCard(item);
+    assert.match(html, /drink-art/);
+    assert.match(html, new RegExp(item.name));
+    assert.match(html, /Garnish:/);
+  });
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(page, /id="btn-cocktails"/);
+  assert.match(page, /id="cocktails"/);
+  assert.match(page, /id="btn-cocktail-prev"/);
+  assert.match(page, /id="btn-cocktail-next"/);
+  assert.match(page, /id="cocktail-dots"/);
+});
+
 test("release version is shared by the page, settings, and service worker", () => {
   const versionSrc = readFileSync(new URL("../js/version.js", import.meta.url), "utf8");
   const match = versionSrc.match(/APP_VERSION\s*=\s*"([^"]+)"/);
