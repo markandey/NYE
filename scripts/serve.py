@@ -31,7 +31,11 @@ class Handler(SimpleHTTPRequestHandler):
         return super().translate_path(raw)
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-cache")
+        path = self.path.split("?", 1)[0]
+        if path.endswith("/sw.js") or path.endswith("sw.js"):
+            self.send_header("Cache-Control", "no-store")
+        else:
+            self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
     def log_message(self, fmt, *args):

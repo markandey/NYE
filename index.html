@@ -13,8 +13,8 @@
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-    <link rel="stylesheet" href="./css/fonts.css" />
-    <link rel="stylesheet" href="./css/app.css" />
+    <link rel="stylesheet" href="./css/fonts.css?v=2026.12.31.4" />
+    <link rel="stylesheet" href="./css/app.css?v=2026.12.31.4" />
     <script>
       (function () {
         var p = location.pathname;
@@ -129,9 +129,13 @@
           </select>
         </label>
         <p class="hint">Preview plays the last 15 seconds, the finale, and the celebration so you can try it before midnight. Sound stays off until you turn it on.</p>
+        <p class="hint version-line">Version <span id="app-version">…</span></p>
       </div>
     </aside>
 
-    <script type="module" src="./js/app.js"></script>
+    <div id="update-toast" class="update-toast" hidden role="status">Updated — reloading</div>
+
+    <script src="./js/version.js?v=2026.12.31.4"></script>
+    <script type="module" src="./js/app.js?v=2026.12.31.4"></script>
   </body>
 </html>

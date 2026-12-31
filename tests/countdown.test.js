@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   DEFAULT_CELEBRATION_MS,
   finaleDigit,
@@ -116,6 +117,24 @@ test("zero celebration duration skips the party and rolls over immediately", () 
   const state = getCountdownState(new Date(2027, 0, 1, 0, 0, 0), { celebrationMs: 0 });
   assert.equal(state.mode, "waiting");
   assert.equal(state.targetYear, 2028);
+});
+
+test("release version is shared by the page, settings, and service worker", () => {
+  const versionSrc = readFileSync(new URL("../js/version.js", import.meta.url), "utf8");
+  const match = versionSrc.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+  assert.ok(match, "version.js must declare APP_VERSION");
+  const version = match[1];
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.match(sw, /importScripts\("\.\/js\/version\.js"\)/);
+  assert.match(sw, /nye-countdown-\$\{VERSION\}/);
+  assert.match(sw, /request\.mode === "navigate"/);
+  assert.match(sw, /cache: "no-store"/);
+  assert.match(html, new RegExp(`js/version\\.js\\?v=${version}`));
+  assert.match(html, /id="app-version"/);
+  assert.match(app, /updateViaCache:\s*"none"/);
+  assert.match(app, /registration\.update\(\)|swRegistration\.update\(\)/);
 });
 
 test("preview mode walks the last 15 seconds, then celebration, then ends", () => {

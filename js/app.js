@@ -46,6 +46,16 @@ let deferredInstall = null;
 let wakeLock = null;
 let raf = 0;
 let pseudoFullscreen = false;
+let latestState = null;
+let pendingUpdateReload = false;
+let updateReloadStarted = false;
+let swRegistration = null;
+
+const APP_VERSION = globalThis.APP_VERSION || "dev";
+const APP_BUILD = globalThis.APP_BUILD || APP_VERSION;
+const UPDATE_CHECK_MS = 15 * 60 * 1000;
+const RELOAD_GUARD_MS = 20000;
+const MIDNIGHT_GUARD_MS = 60 * 1000;
 
 function applyQueryOverrides() {
   const params = new URLSearchParams(location.search);
@@ -246,9 +256,11 @@ function frame(ts) {
   raf = requestAnimationFrame(frame);
   const now = new Date();
   const state = currentState(previewStarted ? ts : now.getTime());
+  latestState = state;
   renderChrome(state, now);
   renderStage(state, now);
   onSecondBoundary(state);
+  maybeApplyPendingUpdate();
 
   if (settings.theme === "analog" && !els.clock.hidden) {
     theme.update({
@@ -260,7 +272,13 @@ function frame(ts) {
   }
 }
 
+function showAppVersion() {
+  const el = document.getElementById("app-version");
+  if (el) el.textContent = APP_BUILD === APP_VERSION ? APP_VERSION : `${APP_VERSION} (${APP_BUILD})`;
+}
+
 function fillSettingsForm() {
+  showAppVersion();
   document.getElementById("set-sound").checked = settings.sound;
   document.getElementById("set-volume").value = String(Math.round(settings.volume * 100));
   document.getElementById("set-voice").checked = settings.voice;
@@ -378,11 +396,142 @@ function appBaseUrl() {
   return `${path}/`;
 }
 
+function updateMustWait() {
+  if (previewStarted) return true;
+  const state = latestState;
+  if (!state) return false;
+  if (state.mode === "celebration" || state.mode === "finale") return true;
+  if (state.remainingMs > 0 && state.remainingMs <= MIDNIGHT_GUARD_MS) return true;
+  return false;
+}
+
+function showUpdateToast(text) {
+  const toast = document.getElementById("update-toast");
+  if (!toast) return;
+  toast.textContent = text;
+  toast.hidden = false;
+}
+
+function reloadForUpdate() {
+  if (updateReloadStarted) return;
+  const last = Number(sessionStorage.getItem("nye-sw-reloaded") || 0);
+  if (Date.now() - last < RELOAD_GUARD_MS) return;
+  updateReloadStarted = true;
+  sessionStorage.setItem("nye-sw-reloaded", String(Date.now()));
+  showUpdateToast("Updated — reloading");
+  window.setTimeout(() => {
+    const url = new URL(location.href);
+    url.searchParams.set("updated", String(Date.now()));
+    location.replace(url.toString());
+  }, 400);
+}
+
+function stripUpdateParam() {
+  const url = new URL(location.href);
+  if (!url.searchParams.has("updated")) return;
+  url.searchParams.delete("updated");
+  const search = url.searchParams.toString();
+  history.replaceState(null, "", `${url.pathname}${search ? `?${search}` : ""}${url.hash}`);
+}
+
+function scheduleUpdateReload() {
+  pendingUpdateReload = true;
+  maybeApplyPendingUpdate();
+}
+
+function maybeApplyPendingUpdate() {
+  if (!pendingUpdateReload || updateReloadStarted) return;
+  if (updateMustWait()) {
+    showUpdateToast("Update ready — reloads after midnight");
+    return;
+  }
+  reloadForUpdate();
+}
+
+async function readRemoteVersion() {
+  const base = appBaseUrl();
+  const response = await fetch(`${base}js/version.js?fresh=${Date.now()}`, { cache: "no-store" });
+  if (!response.ok) return null;
+  const text = await response.text();
+  const match = text.match(/APP_VERSION\s*=\s*"([^"]+)"/);
+  return match ? match[1] : null;
+}
+
+async function checkForWorkerUpdate() {
+  if (!("serviceWorker" in navigator)) return;
+  const base = appBaseUrl();
+  try {
+    await fetch(`${base}sw.js?fresh=${Date.now()}`, { cache: "no-store" });
+  } catch {
+    /* offline: keep the installed worker */
+  }
+
+  let remoteVersion = null;
+  try {
+    remoteVersion = await readRemoteVersion();
+  } catch {
+    remoteVersion = null;
+  }
+
+  try {
+    if (remoteVersion && remoteVersion !== APP_VERSION) {
+      swRegistration = await navigator.serviceWorker.register(
+        `${base}sw.js?v=${encodeURIComponent(remoteVersion)}&fresh=${Date.now()}`,
+        { scope: base, updateViaCache: "none" }
+      );
+    } else if (swRegistration) {
+      await swRegistration.update();
+    }
+  } catch {
+    /* update check failed */
+  }
+
+  if (swRegistration && swRegistration.waiting) {
+    swRegistration.waiting.postMessage("SKIP_WAITING");
+  }
+}
+
+function watchWorkerUpdates(registration) {
+  let controlled = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    scheduleUpdateReload();
+  });
+
+  registration.addEventListener("updatefound", () => {
+    const worker = registration.installing;
+    if (!worker) return;
+    worker.addEventListener("statechange", () => {
+      if (worker.state === "installed" && navigator.serviceWorker.controller) {
+        worker.postMessage("SKIP_WAITING");
+      }
+    });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") checkForWorkerUpdate();
+  });
+  window.addEventListener("pageshow", () => {
+    checkForWorkerUpdate();
+  });
+  window.setInterval(() => {
+    checkForWorkerUpdate();
+  }, UPDATE_CHECK_MS);
+}
+
 async function registerWorker() {
   if (!("serviceWorker" in navigator)) return;
   const base = appBaseUrl();
   try {
-    await navigator.serviceWorker.register(`${base}sw.js`, { scope: base });
+    swRegistration = await navigator.serviceWorker.register(
+      `${base}sw.js?v=${encodeURIComponent(APP_VERSION)}`,
+      { scope: base, updateViaCache: "none" }
+    );
+    watchWorkerUpdates(swRegistration);
+    await checkForWorkerUpdate();
   } catch (error) {
     console.warn("Service worker registration failed", error);
   }
@@ -413,10 +562,12 @@ function bindNetwork() {
 }
 
 async function boot() {
+  stripUpdateParam();
   applyQueryOverrides();
   audio.setVolume(settings.volume);
   audio.setVoice(settings.voice);
   audio.setEnabled(false);
+  showAppVersion();
   fillSettingsForm();
   syncSoundButton();
   bindSettings();
